@@ -1,0 +1,223 @@
+<section class="mx-auto max-w-[1600px] space-y-6 pb-12">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#A18160]">Almacén · Planificación</p>
+      <h1 class="mt-1 font-serif text-3xl font-bold text-[#302116] sm:text-4xl">Abastecimiento</h1>
+      <p class="mt-2 max-w-2xl text-sm text-gray-600">Identifica los ingredientes que necesitan reposición a partir de sus existencias y límites configurados.</p>
+    </div>
+    <button type="button" (click)="actualizarTodo()" [disabled]="cargando() || cargandoPropuesta()"
+      class="rounded-lg bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#302116] disabled:cursor-not-allowed disabled:opacity-50">
+      {{ (cargando() || cargandoPropuesta()) ? 'Actualizando…' : 'Actualizar datos' }}
+    </button>
+  </div>
+
+  <div class="rounded-xl border border-[#E5D8C8] bg-[#F2EFE6] p-4 text-sm text-[#5A3E2B]">
+    <strong>Consulta informativa.</strong> Las cantidades sugeridas buscan alcanzar el stock máximo de cada ingrediente. Todavía no son órdenes de compra; no consideran entregas pendientes ni proveedores y no modifican el inventario.
+  </div>
+
+  <div *ngIf="error()" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+    {{ error() }}
+  </div>
+
+  <div *ngIf="cargando() && !cargado()" role="status" class="rounded-xl border border-gray-200 bg-white p-6 text-sm text-gray-600">
+    Consultando existencias y límites de abastecimiento…
+  </div>
+
+  <ng-container *ngIf="cargado()">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <div class="rounded-xl border border-[#E5D8C8] bg-white p-4 shadow-sm">
+        <p class="text-xs text-gray-500">Total de ingredientes</p>
+        <p class="mt-2 text-3xl font-bold text-[#302116]">{{ resumen()?.total_insumos ?? 0 }}</p>
+      </div>
+      <div class="rounded-xl border border-red-200 bg-red-50 p-4 shadow-sm">
+        <p class="text-xs text-red-700">Sin existencia</p>
+        <p class="mt-2 text-3xl font-bold text-red-800">{{ resumen()?.sin_existencia ?? 0 }}</p>
+      </div>
+      <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
+        <p class="text-xs text-amber-800">Reabastecer</p>
+        <p class="mt-2 text-3xl font-bold text-amber-900">{{ resumen()?.reabastecer ?? 0 }}</p>
+      </div>
+      <div class="rounded-xl border border-gray-200 bg-gray-50 p-4 shadow-sm">
+        <p class="text-xs text-gray-600">Sin configurar</p>
+        <p class="mt-2 text-3xl font-bold text-gray-800">{{ resumen()?.sin_configurar ?? 0 }}</p>
+      </div>
+      <div class="rounded-xl border border-green-200 bg-green-50 p-4 shadow-sm">
+        <p class="text-xs text-green-700">Suficientes</p>
+        <p class="mt-2 text-3xl font-bold text-green-800">{{ resumen()?.suficientes ?? 0 }}</p>
+      </div>
+    </div>
+
+    <section class="rounded-2xl border border-[#E5D8C8] bg-white p-4 shadow-sm sm:p-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="font-serif text-2xl font-bold text-[#302116]">Necesidades de reposición</h2>
+          <p class="mt-1 text-sm text-gray-500">{{ necesidades().length }} ingrediente(s) con una sugerencia de reposición positiva.</p>
+        </div>
+        <p *ngIf="actualizadoEn() as fecha" class="text-xs text-gray-500">Actualizado: {{ fecha | date:'dd/MM/yyyy, HH:mm' }}</p>
+      </div>
+
+      <div *ngIf="necesidades().length === 0" class="mt-5 rounded-lg bg-[#F2EFE6] p-4 text-sm text-[#5A3E2B]">
+        No hay sugerencias de reposición con los límites configurados. Revisa también los ingredientes sin configurar.
+      </div>
+
+      <div *ngIf="necesidades().length > 0" class="mt-5 overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead class="bg-[#F2EFE6] text-[#5A3E2B]">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-semibold">Ingrediente</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Disponible</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Objetivo</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Sugerencia</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr *ngFor="let item of necesidades(); trackBy: trackByInsumo">
+              <td class="px-4 py-3 font-medium text-[#302116]">{{ item.nombre }}</td>
+              <td class="px-4 py-3 text-right">{{ item.disponible | number:'1.0-4' }} {{ item.unidad }}</td>
+              <td class="px-4 py-3 text-right">{{ item.stock_maximo | number:'1.0-4' }} {{ item.unidad }}</td>
+              <td class="px-4 py-3 text-right font-bold text-[#5A3E2B]">{{ item.compra_sugerida | number:'1.0-4' }} {{ item.unidad }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="rounded-2xl border border-[#E5D8C8] bg-white p-4 shadow-sm sm:p-6">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="font-serif text-2xl font-bold text-[#302116]">Estado de todas las materias primas</h2>
+          <p class="mt-1 text-sm text-gray-500">Consulta los saldos, reservas, límites y alertas de cada ingrediente.</p>
+        </div>
+        <span class="rounded-full bg-[#F2EFE6] px-3 py-1 text-xs font-semibold text-[#5A3E2B]">{{ filtradas().length }} resultados</span>
+      </div>
+
+      <div class="mt-5 grid gap-3 sm:grid-cols-2">
+        <label class="block text-sm font-medium text-[#5A3E2B]">
+          Buscar ingrediente
+          <input type="search" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)"
+            placeholder="Nombre o unidad" class="mt-1 block w-full rounded-lg border border-[#D9C9B5] bg-white px-4 py-2.5 text-sm text-[#302116] focus:border-[#A18160] focus:outline-none focus:ring-2 focus:ring-[#A18160]/20" />
+        </label>
+        <label class="block text-sm font-medium text-[#5A3E2B]">
+          Filtrar por estado
+          <select [ngModel]="filtro()" (ngModelChange)="cambiarFiltro($event)"
+            class="mt-1 block w-full rounded-lg border border-[#D9C9B5] bg-white px-4 py-2.5 text-sm text-[#302116] focus:border-[#A18160] focus:outline-none focus:ring-2 focus:ring-[#A18160]/20">
+            <option value="atencion">Requieren atención</option>
+            <option value="todos">Todos</option>
+            <option value="sin_existencia">Sin existencia</option>
+            <option value="reabastecer">Reabastecer</option>
+            <option value="sin_configurar">Sin configurar</option>
+            <option value="suficiente">Suficientes</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="mt-5 overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead class="bg-[#F2EFE6] text-[#5A3E2B]">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-semibold">Materia prima</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Existencia</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Reservado</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Disponible</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Mínimo</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Máximo</th>
+              <th scope="col" class="px-4 py-3 font-semibold">Estado</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr *ngFor="let item of filtradas(); trackBy: trackByInsumo" class="hover:bg-[#FAF8F3]">
+              <td class="px-4 py-3 font-medium text-[#302116]">{{ item.nombre }} <span class="text-xs font-normal text-gray-500">({{ item.unidad }})</span></td>
+              <td class="px-4 py-3 text-right">{{ item.existencia | number:'1.0-4' }}</td>
+              <td class="px-4 py-3 text-right">{{ item.reservado | number:'1.0-4' }}</td>
+              <td class="px-4 py-3 text-right font-semibold">{{ item.disponible | number:'1.0-4' }}</td>
+              <td class="px-4 py-3 text-right">{{ item.stock_minimo == null ? '—' : (item.stock_minimo | number:'1.0-4') }}</td>
+              <td class="px-4 py-3 text-right">{{ item.stock_maximo == null ? '—' : (item.stock_maximo | number:'1.0-4') }}</td>
+              <td class="px-4 py-3"><span class="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="claseEstado(item.estado)">{{ etiquetaEstado(item.estado) }}</span></td>
+            </tr>
+            <tr *ngIf="filtradas().length === 0">
+              <td colspan="7" class="px-4 py-8 text-center text-gray-500">No hay ingredientes que coincidan con los filtros actuales.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- Propuesta de compra: consulta separada, no modifica existencias ni genera órdenes. -->
+  <section class="rounded-2xl border border-[#E5D8C8] bg-white p-4 shadow-sm sm:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-[#A18160]">Planeación de compras</p>
+        <h2 class="mt-1 font-serif text-2xl font-bold text-[#302116]">Propuesta de compra</h2>
+        <p class="mt-1 max-w-3xl text-sm text-gray-600">Ingredientes que están en su mínimo o por debajo. El costo se calcula con precios de referencia, no con cotizaciones de proveedores.</p>
+      </div>
+      <button type="button" (click)="cargarPropuesta()" [disabled]="cargandoPropuesta()"
+        class="rounded-lg border border-[#5A3E2B] px-4 py-2.5 text-sm font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-50">
+        {{ cargandoPropuesta() ? 'Consultando…' : 'Actualizar propuesta' }}
+      </button>
+    </div>
+
+    <p *ngIf="errorPropuesta()" role="alert" class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ errorPropuesta() }}</p>
+    <p *ngIf="cargandoPropuesta() && !cargadaPropuesta()" role="status" class="mt-4 text-sm text-gray-600">Calculando cantidades y costos estimados…</p>
+
+    <ng-container *ngIf="cargadaPropuesta() && resumenPropuesta() as resumenCompra">
+      <div class="mt-5 grid gap-3 sm:grid-cols-3">
+        <div class="rounded-xl border border-[#E5D8C8] bg-[#F2EFE6] p-4">
+          <p class="text-xs text-[#5A3E2B]">Ingredientes por reponer</p>
+          <p class="mt-1 text-2xl font-bold text-[#302116]">{{ resumenCompra.total_insumos }}</p>
+        </div>
+        <div class="rounded-xl border border-[#E5D8C8] bg-[#F2EFE6] p-4">
+          <p class="text-xs text-[#5A3E2B]">Costo estimado disponible</p>
+          <p class="mt-1 text-2xl font-bold text-[#302116]">{{ resumenCompra.total_estimado | currency:'MXN':'symbol':'1.2-2' }}</p>
+        </div>
+        <div class="rounded-xl border border-[#E5D8C8] bg-[#F2EFE6] p-4">
+          <p class="text-xs text-[#5A3E2B]">Sin costo válido</p>
+          <p class="mt-1 text-2xl font-bold text-[#302116]">{{ resumenCompra.sin_costo_referencia }}</p>
+        </div>
+      </div>
+
+      <p *ngIf="!resumenCompra.estimacion_completa" role="status" class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+        Atención: faltan costos de referencia. El total mostrado es parcial y no representa el presupuesto completo.
+      </p>
+      <p *ngIf="resumenCompra.estimacion_completa && resumenCompra.total_insumos > 0" class="mt-3 text-xs text-gray-500">
+        Estimación completa según los costos de referencia actuales. No incluye impuestos, fletes ni variaciones de proveedor.
+      </p>
+      <p *ngIf="actualizadoPropuestaEn() as fecha" class="mt-2 text-xs text-gray-500">Propuesta actualizada: {{ fecha | date:'dd/MM/yyyy, HH:mm' }}</p>
+
+      <div *ngIf="propuesta().length === 0" class="mt-5 rounded-xl bg-[#F2EFE6] p-4 text-sm text-[#5A3E2B]">
+        No hay materias primas por debajo o al nivel de su mínimo configurado.
+      </div>
+      <div *ngIf="propuesta().length > 0" class="mt-5 overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-left text-sm">
+          <thead class="bg-[#F2EFE6] text-[#5A3E2B]">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-semibold">Ingrediente</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Disponible</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Mín. / Máx.</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">A comprar</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Costo unitario</th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-100">
+            <tr *ngFor="let item of propuesta(); trackBy: trackByLinea" class="hover:bg-[#FAF8F3]">
+              <td class="px-4 py-3 font-medium text-[#302116]">{{ item.nombre }} <span class="font-normal text-gray-500">({{ item.unidad }})</span></td>
+              <td class="px-4 py-3 text-right">{{ item.disponible | number:'1.0-4' }}</td>
+              <td class="px-4 py-3 text-right">{{ item.stock_minimo | number:'1.0-4' }} / {{ item.stock_maximo | number:'1.0-4' }}</td>
+              <td class="px-4 py-3 text-right font-semibold text-[#5A3E2B]">{{ item.cantidad_sugerida | number:'1.0-4' }} {{ item.unidad }}</td>
+              <td class="px-4 py-3 text-right">{{ item.costo_unitario == null ? 'Sin costo' : (item.costo_unitario | currency:'MXN':'symbol':'1.2-4') }}</td>
+              <td class="px-4 py-3 text-right font-semibold">{{ item.subtotal_estimado == null ? 'Pendiente' : (item.subtotal_estimado | currency:'MXN':'symbol':'1.2-2') }}</td>
+            </tr>
+          </tbody>
+          <tfoot class="border-t-2 border-[#D9C9B5] bg-[#FAF8F3]">
+            <tr>
+              <td colspan="5" class="px-4 py-3 text-right font-semibold text-[#302116]">{{ resumenCompra.estimacion_completa ? 'Total estimado' : 'Total parcial estimado' }}</td>
+              <td class="px-4 py-3 text-right text-base font-bold text-[#302116]">{{ resumenCompra.total_estimado | currency:'MXN':'symbol':'1.2-2' }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <p class="mt-4 text-xs text-gray-500">Consulta informativa: no genera solicitudes de compra, órdenes, pagos ni entradas de inventario.</p>
+    </ng-container>
+  </section>
+</section>

@@ -1,0 +1,197 @@
+<section class="space-y-8 px-4 py-6 sm:px-6 lg:px-8 font-['Montserrat'] text-[#1A1A1A]">
+  <header class="rounded-2xl bg-[#F2EFE6] p-6 shadow-sm border border-[#D2B16A]/30">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs uppercase tracking-[0.25em] text-[#5A3E2B]">Panadería El Faro · Almacén</p>
+        <h1 class="mt-2 text-3xl font-semibold text-[#5A3E2B] font-['Cormorant_Garamond']">Inventario de productos terminados</h1>
+        <p class="mt-2 text-sm text-[#5A3E2B]/80">Existencias actuales y trazabilidad de entradas, salidas y ajustes. Consulta y ajustes auditables por conteo físico.</p>
+      </div>
+      <button type="button" (click)="actualizarTodo()" [disabled]="cargandoProductos() || cargandoMovimientos()"
+        class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-[#1A1A1A] disabled:opacity-50">
+        {{ (cargandoProductos() || cargandoMovimientos()) ? 'Actualizando...' : 'Actualizar inventario' }}
+      </button>
+    </div>
+    <p *ngIf="actualizacion() as fecha" class="mt-3 text-xs text-[#5A3E2B]/70">Última consulta de existencias: {{ fecha | date:'dd/MM/yyyy HH:mm' }}</p>
+  </header>
+
+  <p *ngIf="exitoAjuste()" role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm text-emerald-800">{{ exitoAjuste() }}</p>
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="rounded-2xl border border-[#D2B16A]/30 bg-white p-5 shadow-sm">
+      <p class="text-sm text-[#5A3E2B]">Productos registrados</p>
+      <p class="mt-2 text-3xl font-bold">{{ totalProductos() }}</p>
+    </div>
+    <div class="rounded-2xl border border-[#D2B16A]/30 bg-white p-5 shadow-sm">
+      <p class="text-sm text-[#5A3E2B]">Con disponibilidad</p>
+      <p class="mt-2 text-3xl font-bold text-emerald-700">{{ disponibles() }}</p>
+    </div>
+    <div class="rounded-2xl border border-[#D2B16A]/30 bg-white p-5 shadow-sm">
+      <p class="text-sm text-[#5A3E2B]">Sin disponibilidad</p>
+      <p class="mt-2 text-3xl font-bold text-rose-700">{{ agotados() }}</p>
+    </div>
+  </div>
+
+  <section class="overflow-hidden rounded-2xl border border-[#D2B16A]/30 bg-white shadow-sm">
+    <div class="space-y-4 border-b border-[#D2B16A]/30 bg-[#F2EFE6]/50 p-5">
+      <h2 class="text-2xl font-semibold text-[#5A3E2B] font-['Cormorant_Garamond']">Existencias de productos</h2>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label for="buscar-producto" class="mb-1 block text-xs font-semibold text-[#5A3E2B]">Buscar producto</label>
+          <input id="buscar-producto" type="search" [ngModel]="filtroTexto()" (ngModelChange)="filtroTexto.set($event)"
+            placeholder="Bolillo, dona, clave..." class="w-full rounded-xl border border-[#D2B16A]/60 bg-white px-4 py-2 text-sm focus:border-[#5A3E2B] focus:outline-none" />
+        </div>
+        <div>
+          <label for="estado-producto" class="mb-1 block text-xs font-semibold text-[#5A3E2B]">Disponibilidad</label>
+          <select id="estado-producto" [ngModel]="filtroDisponibilidad()" (ngModelChange)="filtroDisponibilidad.set($event)"
+            class="w-full rounded-xl border border-[#D2B16A]/60 bg-white px-4 py-2 text-sm focus:border-[#5A3E2B] focus:outline-none">
+            <option value="todos">Todos</option>
+            <option value="disponibles">Con disponibilidad</option>
+            <option value="agotados">Sin disponibilidad</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <p *ngIf="errorProductos()" role="alert" class="m-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ errorProductos() }}</p>
+    <p *ngIf="cargandoProductos()" class="p-6 text-sm text-[#5A3E2B]">Consultando existencias...</p>
+    <div *ngIf="!cargandoProductos() && !errorProductos()" class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-[#D2B16A]/25 text-sm">
+        <thead class="bg-[#F2EFE6] text-left text-xs uppercase tracking-wide text-[#5A3E2B]">
+          <tr>
+            <th scope="col" class="px-5 py-3">Producto</th>
+            <th scope="col" class="px-5 py-3 text-right">Existencia</th>
+            <th scope="col" class="px-5 py-3 text-right">Reservado</th>
+            <th scope="col" class="px-5 py-3 text-right">Disponible</th>
+            <th scope="col" class="px-5 py-3">Estado</th>
+            <th scope="col" class="px-5 py-3">Acción</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#D2B16A]/20">
+          <tr *ngFor="let p of productosFiltrados()" class="hover:bg-[#F2EFE6]/40">
+            <td class="px-5 py-4"><span class="font-semibold">{{ p.nombre }}</span><span class="ml-2 text-xs text-[#5A3E2B]/70">{{ p.clave }}</span><p class="text-xs text-gray-500">{{ p.unidad }}</p></td>
+            <td class="px-5 py-4 text-right">{{ importeNumero(p.existencia) }}</td>
+            <td class="px-5 py-4 text-right">{{ importeNumero(p.reservado) }}</td>
+            <td class="px-5 py-4 text-right font-semibold">{{ importeNumero(p.disponible) }}</td>
+            <td class="px-5 py-4"><span class="inline-flex rounded-full px-3 py-1 text-xs font-semibold" [ngClass]="p.disponible > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'">{{ p.disponible > 0 ? 'Disponible' : 'Agotado' }}</span></td>
+            <td class="px-5 py-4"><button type="button" (click)="abrirAjuste(p)" [disabled]="!p.activo || guardandoAjuste()" class="whitespace-nowrap rounded-lg border border-[#5A3E2B] px-3 py-2 text-xs font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-40">Ajustar inventario</button></td>
+          </tr>
+          <tr *ngIf="productosFiltrados().length === 0"><td colspan="6" class="px-5 py-8 text-center text-gray-500">{{ productosConsultados() ? 'No hay productos que coincidan con los filtros.' : 'No hay datos para mostrar.' }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="overflow-hidden rounded-2xl border border-[#D2B16A]/30 bg-white shadow-sm">
+    <div class="space-y-4 border-b border-[#D2B16A]/30 bg-[#F2EFE6]/50 p-5">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-semibold text-[#5A3E2B] font-['Cormorant_Garamond']">Movimientos de productos terminados</h2>
+          <p class="text-xs text-[#5A3E2B]/70">Consulta histórica con referencia al lote, responsable y saldos.</p>
+        </div>
+        <button type="button" (click)="cargarMovimientos(pagina())" [disabled]="cargandoMovimientos()" class="rounded-xl border border-[#5A3E2B] px-4 py-2 text-xs font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-50">Actualizar historial</button>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div>
+          <label for="tipo-mov" class="mb-1 block text-xs font-semibold text-[#5A3E2B]">Tipo de movimiento</label>
+          <select id="tipo-mov" [(ngModel)]="tipoSeleccionado" class="w-full rounded-xl border border-[#D2B16A]/60 bg-white px-3 py-2 text-sm">
+            <option value="">Todos</option><option value="entrada">Entrada</option><option value="salida">Salida</option><option value="ajuste">Ajuste</option>
+          </select>
+        </div>
+        <div>
+          <label for="producto-mov" class="mb-1 block text-xs font-semibold text-[#5A3E2B]">Producto</label>
+          <select id="producto-mov" [(ngModel)]="productoSeleccionado" class="w-full rounded-xl border border-[#D2B16A]/60 bg-white px-3 py-2 text-sm">
+            <option value="">Todos los productos</option>
+            <option *ngFor="let p of productos()" [value]="p.producto_id">{{ p.nombre }}</option>
+          </select>
+        </div>
+        <div class="flex items-end gap-2">
+          <button type="button" (click)="aplicarFiltrosMovimientos()" [disabled]="cargandoMovimientos()" class="flex-1 rounded-xl bg-[#5A3E2B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Filtrar</button>
+          <button type="button" (click)="limpiarFiltrosMovimientos()" [disabled]="cargandoMovimientos()" class="rounded-xl border border-[#D2B16A] px-4 py-2 text-sm text-[#5A3E2B] disabled:opacity-50">Limpiar</button>
+        </div>
+      </div>
+    </div>
+    <p *ngIf="errorMovimientos()" role="alert" class="m-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{{ errorMovimientos() }}</p>
+    <p *ngIf="cargandoMovimientos()" class="p-6 text-sm text-[#5A3E2B]">Consultando movimientos...</p>
+    <div *ngIf="!cargandoMovimientos() && !errorMovimientos()" class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-[#D2B16A]/25 text-sm">
+        <thead class="bg-[#F2EFE6] text-left text-xs uppercase tracking-wide text-[#5A3E2B]">
+          <tr>
+            <th class="px-4 py-3">Fecha</th><th class="px-4 py-3">Producto</th><th class="px-4 py-3">Tipo / motivo</th>
+            <th class="px-4 py-3 text-right">Cantidad</th><th class="px-4 py-3 text-right">Anterior</th>
+            <th class="px-4 py-3 text-right">Nuevo</th><th class="px-4 py-3">Responsable / lote</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[#D2B16A]/20">
+          <tr *ngFor="let m of movimientos()" class="hover:bg-[#F2EFE6]/40">
+            <td class="whitespace-nowrap px-4 py-3">{{ m.fecha_movimiento ? (m.fecha_movimiento | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+            <td class="px-4 py-3"><span class="font-semibold">{{ m.producto }}</span><p class="text-xs text-gray-500">{{ m.clave }}</p></td>
+            <td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="m.tipo_movimiento === 'entrada' ? 'bg-emerald-100 text-emerald-800' : m.tipo_movimiento === 'salida' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'">{{ tipoEtiqueta(m.tipo_movimiento) }}</span><p class="mt-2 text-xs text-gray-600">{{ m.motivo || '—' }}</p></td>
+            <td class="px-4 py-3 text-right font-semibold" [ngClass]="m.tipo_movimiento === 'entrada' ? 'text-emerald-700' : m.tipo_movimiento === 'salida' ? 'text-rose-700' : 'text-[#5A3E2B]'">{{ m.tipo_movimiento === 'entrada' ? '+' : m.tipo_movimiento === 'salida' ? '−' : '' }}{{ importeNumero(m.cantidad) }}</td>
+            <td class="px-4 py-3 text-right">{{ importeNumero(m.saldo_anterior) }}</td>
+            <td class="px-4 py-3 text-right">{{ importeNumero(m.saldo_nuevo) }}</td>
+            <td class="px-4 py-3"><span>{{ m.responsable || 'Sistema' }}</span><p class="text-xs text-gray-500" *ngIf="m.lote_id !== null">Lote #{{ m.lote_id }}</p><p class="text-xs text-gray-500" *ngIf="m.referencia_tipo">{{ m.referencia_tipo }}<span *ngIf="m.referencia_id"> #{{ m.referencia_id }}</span></p></td>
+          </tr>
+          <tr *ngIf="movimientos().length === 0"><td colspan="7" class="px-5 py-8 text-center text-gray-500">No hay movimientos para los filtros seleccionados.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#D2B16A]/30 px-5 py-4 text-sm">
+      <p class="text-[#5A3E2B]">{{ totalMovimientos() }} movimientos · Página {{ pagina() }} de {{ totalPaginas() || 1 }}</p>
+      <div class="flex gap-2">
+        <button type="button" (click)="cargarMovimientos(pagina() - 1)" [disabled]="cargandoMovimientos() || pagina() <= 1" class="rounded-lg border border-[#D2B16A] px-4 py-2 disabled:opacity-40">Anterior</button>
+        <button type="button" (click)="cargarMovimientos(pagina() + 1)" [disabled]="cargandoMovimientos() || pagina() >= totalPaginas()" class="rounded-lg border border-[#D2B16A] px-4 py-2 disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Ajuste de existencias: dos pasos con confirmación explícita. -->
+  <div *ngIf="productoAjuste() as producto" class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/60 p-4">
+    <section role="dialog" aria-modal="true" aria-labelledby="titulo-ajuste" class="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <p class="text-xs uppercase tracking-widest text-[#5A3E2B]/70">Conteo físico · Producto terminado</p>
+          <h2 id="titulo-ajuste" class="mt-1 text-2xl font-semibold text-[#5A3E2B] font-['Cormorant_Garamond']">Ajustar {{ producto.nombre }}</h2>
+        </div>
+        <button type="button" aria-label="Cerrar ajuste" (click)="cerrarAjuste()" [disabled]="guardandoAjuste()" class="rounded-lg px-3 py-1 text-2xl text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-40">×</button>
+      </div>
+
+      <div class="mt-5 grid grid-cols-3 gap-2 text-center">
+        <div class="rounded-xl bg-[#F2EFE6] p-3"><p class="text-xs text-gray-600">Existencia actual</p><p class="text-xl font-semibold">{{ importeNumero(producto.existencia) }}</p></div>
+        <div class="rounded-xl bg-[#F2EFE6] p-3"><p class="text-xs text-gray-600">Reservadas</p><p class="text-xl font-semibold">{{ importeNumero(producto.reservado) }}</p></div>
+        <div class="rounded-xl bg-[#F2EFE6] p-3"><p class="text-xs text-gray-600">Nuevo saldo</p><p class="text-xl font-semibold">{{ nuevaExistenciaValida() ? importeNumero(numeroConteo()) : '—' }}</p></div>
+      </div>
+
+      <ng-container *ngIf="!pasoConfirmacion(); else confirmarConteo">
+        <div class="mt-5 space-y-4">
+          <div>
+            <label for="conteo-fisico" class="mb-1 block text-sm font-semibold text-[#5A3E2B]">Conteo físico (piezas)</label>
+            <input id="conteo-fisico" type="text" inputmode="numeric" autocomplete="off" [ngModel]="nuevaExistenciaTexto()" (ngModelChange)="nuevaExistenciaTexto.set($event)" placeholder="Ej. 30" class="w-full rounded-xl border border-[#D2B16A] px-4 py-3 text-sm focus:outline-[#5A3E2B]" />
+            <p class="mt-1 text-xs text-gray-500">Solo enteros; no debe ser inferior a las unidades reservadas.</p>
+          </div>
+          <p class="rounded-xl bg-[#F2EFE6] p-3 text-sm">Diferencia: <strong [ngClass]="diferenciaAjuste() !== null && diferenciaAjuste()! < 0 ? 'text-rose-700' : 'text-emerald-700'">{{ diferenciaAjuste() === null ? '—' : (diferenciaAjuste()! > 0 ? '+' : '') + importeNumero(diferenciaAjuste()!) }}</strong> piezas</p>
+          <div>
+            <label for="motivo-ajuste" class="mb-1 block text-sm font-semibold text-[#5A3E2B]">Motivo del ajuste (obligatorio)</label>
+            <textarea id="motivo-ajuste" rows="3" maxlength="500" [ngModel]="motivoAjuste()" (ngModelChange)="motivoAjuste.set($event)" placeholder="Ej. Diferencia detectada durante conteo físico" class="w-full rounded-xl border border-[#D2B16A] px-4 py-3 text-sm focus:outline-[#5A3E2B]"></textarea>
+            <p class="text-xs text-gray-500">Entre 10 y 500 caracteres.</p>
+          </div>
+        </div>
+      </ng-container>
+      <ng-template #confirmarConteo>
+        <div class="mt-5 space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          <p class="font-semibold text-amber-900">Confirma que este conteo físico es correcto.</p>
+          <p>Producto: <strong>{{ producto.nombre }}</strong></p>
+          <p>Existencia: <strong>{{ importeNumero(producto.existencia) }}</strong> → <strong>{{ importeNumero(numeroConteo()) }}</strong> piezas</p>
+          <p>Diferencia: <strong>{{ diferenciaAjuste()! > 0 ? '+' : '' }}{{ importeNumero(diferenciaAjuste()!) }}</strong></p>
+          <p class="break-words">Motivo: {{ motivoAjuste() }}</p>
+          <p class="text-amber-900">Esta acción modificará el inventario y creará un movimiento auditable.</p>
+        </div>
+      </ng-template>
+      <p *ngIf="errorAjuste()" role="alert" class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ errorAjuste() }}</p>
+      <div class="mt-6 flex flex-wrap justify-end gap-3">
+        <button type="button" (click)="pasoConfirmacion() ? pasoConfirmacion.set(false) : cerrarAjuste()" [disabled]="guardandoAjuste()" class="rounded-xl border border-[#D2B16A] px-5 py-3 text-sm font-semibold text-[#5A3E2B] disabled:opacity-40">{{ pasoConfirmacion() ? 'Volver' : 'Cancelar' }}</button>
+        <button *ngIf="!pasoConfirmacion()" type="button" (click)="revisarAjuste()" [disabled]="!formularioAjusteValido" class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">Revisar ajuste</button>
+        <button *ngIf="pasoConfirmacion()" type="button" (click)="confirmarAjuste()" [disabled]="guardandoAjuste() || !formularioAjusteValido" class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">{{ guardandoAjuste() ? 'Guardando...' : 'Confirmar ajuste' }}</button>
+      </div>
+    </section>
+  </div>
+</section>

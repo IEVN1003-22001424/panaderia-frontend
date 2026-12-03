@@ -1,0 +1,49 @@
+<main class="mx-auto max-w-xl px-4 py-10 md:py-16 space-y-6 text-[#1A1A1A]">
+  <div class="text-center space-y-2"><p class="text-xs uppercase tracking-[.25em] text-[#5A3E2B]">Panadería El Faro</p>
+    <h1 class="text-4xl font-semibold" style="font-family:'Cormorant Garamond',serif">Mi cuenta</h1>
+    <p class="text-sm text-[#5A3E2B]">Tu acceso a los pedidos de la panadería</p></div>
+  <section class="rounded-3xl border border-[#E0D4C6] bg-white p-6 md:p-8 shadow-sm space-y-5">
+    <div *ngIf="cliente.token()" class="space-y-4 text-center">
+      <div class="text-4xl">✓</div><h2 class="text-xl font-semibold">Sesión iniciada</h2>
+      <p class="text-[#5A3E2B]">{{ cliente.usuario()?.nombre || 'Cliente' }}</p>
+      <div class="flex flex-wrap justify-center gap-3"><a routerLink="/tienda" class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-white">Ir a la tienda</a>
+      <button type="button" (click)="salir()" class="rounded-xl border border-[#C8A06A] px-5 py-3">Cerrar sesión</button></div>
+    </div>
+    <ng-container *ngIf="!cliente.token()">
+      <div class="grid grid-cols-2 gap-2 rounded-xl bg-[#F2EFE6] p-1">
+        <button type="button" (click)="modo.set('entrar'); error.set('')" [class.bg-white]="modo()==='entrar'" class="rounded-lg px-3 py-3 font-medium">Iniciar sesión</button>
+        <button type="button" (click)="modo.set('registro'); error.set('')" [class.bg-white]="modo()==='registro'" class="rounded-lg px-3 py-3 font-medium">Crear cuenta</button>
+      </div>
+      <form (ngSubmit)="modo()==='registro' ? registrar() : entrar()" class="space-y-4">
+        <ng-container *ngIf="modo()==='registro'">
+          <label class="block text-sm font-medium">Nombre<input name="nombre" [(ngModel)]="nombre" required maxlength="100" class="mt-1 block w-full rounded-xl border border-[#D6C7B5] p-3" /></label>
+          <label class="block text-sm font-medium">Apellidos<input name="apellidos" [(ngModel)]="apellidos" required maxlength="120" class="mt-1 block w-full rounded-xl border border-[#D6C7B5] p-3" /></label>
+        </ng-container>
+        <label class="block text-sm font-medium">Correo<input name="correo" [(ngModel)]="correo" required type="email" maxlength="150" class="mt-1 block w-full rounded-xl border border-[#D6C7B5] p-3" /></label>
+        <label class="block text-sm font-medium">Contraseña<input name="password" [(ngModel)]="password" required type="password" minlength="8" class="mt-1 block w-full rounded-xl border border-[#D6C7B5] p-3" /></label>
+        <button type="submit" [disabled]="cargando()" class="w-full rounded-xl bg-[#5A3E2B] px-5 py-3 font-semibold text-white disabled:opacity-50">{{ cargando() ? 'Procesando...' : (modo()==='registro' ? 'Crear cuenta' : 'Iniciar sesión') }}</button>
+      </form>
+
+<!-- Acceso administrativo -->
+<div class="mt-6 border-t border-[#C8A06A]/30 pt-5 text-center">
+  <p class="mb-2 text-xs text-[#5A3E2B]/70">
+    ¿Formas parte del personal de Panadería El Faro?
+  </p>
+
+  <a
+    routerLink="/login"
+    class="inline-flex items-center gap-2 rounded-lg
+           px-4 py-2 text-sm font-medium text-[#5A3E2B]
+           transition-colors duration-200
+           hover:bg-[#C8A06A]/15
+           hover:text-[#1A1A1A]"
+  >
+    Acceso administrativo
+    <span aria-hidden="true">→</span>
+  </a>
+</div>
+
+    </ng-container>
+  </section>
+  <a routerLink="/tienda" class="block text-center text-sm text-[#5A3E2B] hover:underline">← Volver a la tienda</a>
+</main>

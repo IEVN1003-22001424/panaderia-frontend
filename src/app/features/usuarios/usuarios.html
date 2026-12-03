@@ -1,0 +1,69 @@
+<section class="min-h-screen bg-[#F2EFE6] p-4 font-['Montserrat'] text-[#1A1A1A] md:p-7">
+  <div class="mx-auto max-w-6xl space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-[#8A6E4B]">Panadería El Faro · Administración</p>
+        <h1 class="font-['Cormorant_Garamond'] text-4xl font-bold text-[#5A3E2B]">Usuarios</h1>
+        <p class="mt-1 text-sm text-[#5A3E2B]/80">Consulta las cuentas y controla cuáles pueden acceder al sistema.</p>
+      </div>
+      <button type="button" (click)="cargar()" [disabled]="cargando()" class="rounded-xl border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:opacity-50">Actualizar</button>
+    </header>
+
+    @if (mensaje()) {
+      <div role="status" class="flex items-start justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+        <span>{{ mensaje() }}</span><button type="button" (click)="mensaje.set('')" aria-label="Cerrar aviso">×</button>
+      </div>
+    }
+    @if (error()) {
+      <div role="alert" class="flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <span>{{ error() }}</span><button type="button" (click)="error.set('')" aria-label="Cerrar error">×</button>
+      </div>
+    }
+
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div class="rounded-2xl bg-white p-4 shadow-sm"><div class="text-xs text-gray-500">Usuarios registrados</div><div class="mt-1 text-2xl font-bold text-[#5A3E2B]">{{ usuarios().length }}</div></div>
+      <div class="rounded-2xl bg-white p-4 shadow-sm"><div class="text-xs text-gray-500">Cuentas activas</div><div class="mt-1 text-2xl font-bold text-[#5A3E2B]">{{ activos() }}</div></div>
+      <div class="col-span-2 rounded-2xl bg-white p-4 shadow-sm sm:col-span-1"><div class="text-xs text-gray-500">Cuentas de clientes</div><div class="mt-1 text-2xl font-bold text-[#5A3E2B]">{{ clientes() }}</div></div>
+    </div>
+
+    <div class="rounded-2xl bg-white p-4 shadow-sm md:p-5">
+      <div class="mb-4 flex flex-wrap gap-3">
+        <input type="search" aria-label="Buscar usuario" placeholder="Buscar nombre, correo o rol..." [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" class="min-w-[220px] flex-1 rounded-lg border border-[#DED5C9] p-2.5 text-sm focus:border-[#C8A06A] focus:outline-none" />
+        <select aria-label="Filtrar estado" [ngModel]="filtro()" (ngModelChange)="filtro.set($event)" class="rounded-lg border border-[#DED5C9] bg-white px-3 py-2.5 text-sm">
+          <option value="todos">Todos los estados</option>
+          <option value="activos">Activos</option>
+          <option value="inactivos">Inactivos</option>
+        </select>
+      </div>
+
+      @if (cargando()) { <p class="py-8 text-center text-sm text-gray-500">Cargando usuarios...</p> }
+      @else if (!filtrados().length) { <p class="py-8 text-center text-sm text-gray-500">No hay usuarios para mostrar.</p> }
+      @else {
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[700px] text-left text-sm">
+            <thead class="border-b border-[#E9E1D7] bg-[#F9F7F2] text-xs uppercase tracking-wide text-[#5A3E2B]"><tr>
+              <th class="px-3 py-3 font-semibold">Usuario</th><th class="px-3 py-3 font-semibold">Correo</th><th class="px-3 py-3 font-semibold">Rol</th><th class="px-3 py-3 font-semibold">Estado</th><th class="px-3 py-3 text-right font-semibold">Acción</th>
+            </tr></thead>
+            <tbody class="divide-y divide-[#EFE8DE]">
+              @for (u of filtrados(); track u.id) {
+                <tr>
+                  <td class="px-3 py-3 font-medium">{{ u.nombre }} {{ u.apellidos }}</td>
+                  <td class="px-3 py-3 text-gray-600">{{ u.correo }}</td>
+                  <td class="px-3 py-3">{{ u.roles.join(', ') || 'Sin rol' }}</td>
+                  <td class="px-3 py-3"><span class="rounded-full px-2.5 py-1 text-xs font-semibold" [ngClass]="u.activo ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-600'">{{ u.activo ? 'Activo' : 'Inactivo' }}</span></td>
+                  <td class="px-3 py-3 text-right">
+                    @if (u.roles.includes('administrador')) { <span class="text-xs text-gray-400">Protegido</span> }
+                    @else {
+                      <button type="button" (click)="cambiarEstado(u)" [disabled]="procesandoId() !== null" class="rounded-lg border border-[#C8A06A] px-3 py-1.5 text-xs font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-50">{{ procesandoId() === u.id ? 'Guardando...' : u.activo ? 'Desactivar' : 'Activar' }}</button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+    <p class="text-xs text-[#5A3E2B]/70">Los clientes crean sus cuentas desde la tienda. Las cuentas administradoras están protegidas contra desactivación desde esta pantalla.</p>
+  </div>
+</section>

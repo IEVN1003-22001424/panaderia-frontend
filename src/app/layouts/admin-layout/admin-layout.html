@@ -1,0 +1,122 @@
+
+<div class="min-h-screen bg-[#F2EFE6] text-[#1A1A1A] lg:flex">
+
+  <aside class="lg:w-56 shrink-0 bg-[#1A1A1A] text-[#F2EFE6] lg:min-h-screen">
+
+    <!-- Encabezado -->
+    <div class="p-4 border-b border-white/10 flex items-center justify-between">
+
+      <a
+        routerLink="/admin/dashboard"
+        class="text-xl flex items-center gap-2"
+        style="font-family:'Cormorant Garamond',serif"
+      >
+        <span>
+          El Faro
+          <span class="block text-[10px] tracking-[.2em] font-sans text-[#C8A06A]">
+            ADMINISTRACIÓN
+          </span>
+        </span>
+
+        <img
+          src="img/logo_white.png"
+          alt="Logo El Faro"
+          class="w-11 h-11 object-contain"
+        >
+      </a>
+
+      <button
+        type="button"
+        class="lg:hidden rounded-lg border border-white/20 px-3 py-2"
+        (click)="menuAbierto.set(!menuAbierto())"
+        aria-label="Mostrar menú"
+      >
+        ☰
+      </button>
+
+    </div>
+
+    <!-- Navegación -->
+    <nav
+      aria-label="Administración"
+      [class.hidden]="!menuAbierto()"
+      class="lg:block p-2 space-y-0.5"
+    >
+
+      <a
+        *ngFor="let enlace of enlaces"
+        [routerLink]="['/admin', enlace.ruta]"
+        routerLinkActive="bg-[#5A3E2B] text-white"
+        (click)="menuAbierto.set(false)"
+        class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-[#E8DCCB] transition-all duration-200 hover:bg-white/10 hover:text-white"
+      >
+
+        <ng-icon
+          [name]="enlace.icono"
+          size="18"
+          class="shrink-0"
+        ></ng-icon>
+
+        <span>{{ enlace.nombre }}</span>
+
+      </a>
+
+      <!-- Cerrar sesión -->
+      <div class="mt-2 border-t border-white/10 pt-2">
+
+        <button
+          type="button"
+          (click)="salir()"
+          class="flex w-full items-center gap-2.5 rounded-lg border border-[#C8A06A]/40 px-3 py-2 text-[13px] text-[#E8DCCB] transition-all duration-200 hover:bg-red-500/10 hover:text-red-300"
+        >
+
+          <ng-icon
+            name="lucideLogOut"
+            size="18"
+            class="shrink-0"
+          ></ng-icon>
+
+          <span>Cerrar sesión</span>
+
+        </button>
+
+      </div>
+
+    </nav>
+
+  </aside>
+
+  <!-- Contenido principal -->
+  <div class="flex-1 min-w-0">
+
+    <header class="border-b border-[#E0D4C6] bg-white px-5 py-4 flex items-center justify-between gap-2">
+
+      <div>
+        <p class="text-xs uppercase tracking-[.2em] text-[#5A3E2B]">
+          Gestión del negocio
+        </p>
+
+        <h1
+          class="text-xl font-semibold"
+          style="font-family:'Cormorant Garamond',serif"
+        >
+          Panel administrativo
+        </h1>
+      </div>
+
+      <a
+        routerLink="/tienda"
+        class="rounded-xl border border-[#C8A06A] px-3 py-2 text-sm"
+      >
+        Ver tienda
+      </a>
+
+    </header>
+
+    <main class="p-4 md:p-7">
+      <router-outlet></router-outlet>
+    </main>
+
+  </div>
+
+</div>

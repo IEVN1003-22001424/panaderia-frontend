@@ -1,0 +1,354 @@
+<section class="min-h-screen bg-[#F2EFE6] px-4 py-8 font-['Montserrat'] text-[#1A1A1A] sm:px-6 lg:px-8">
+  <div class="mx-auto max-w-7xl space-y-6">
+    <header class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#9A7445]">Panadería El Faro · Compras</p>
+        <h1 class="mt-1 font-['Cormorant_Garamond'] text-4xl font-semibold text-[#5A3E2B] sm:text-5xl">Órdenes de compra</h1>
+        <p class="mt-2 text-sm text-[#5A3E2B]">Consulta el historial, el proveedor y los ingredientes de cada orden.</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" (click)="abrirNuevaOrden()" class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white hover:bg-[#3F2C20]">+ Nueva orden</button>
+        <button type="button" (click)="cargar()" [disabled]="cargando()" class="rounded-xl border border-[#5A3E2B] px-5 py-3 text-sm font-semibold text-[#5A3E2B] hover:bg-white disabled:opacity-60">{{ cargando() ? 'Actualizando…' : 'Actualizar historial' }}</button>
+      </div>
+    </header>
+
+    <div *ngIf="exitoCreacion()" role="status" aria-live="polite" class="fixed right-4 top-5 z-[100] flex max-w-sm items-start gap-3 rounded-xl border border-green-200 bg-white p-4 text-sm text-green-900 shadow-xl">
+      <span class="font-semibold">✓ {{ exitoCreacion() }}</span>
+      <button type="button" (click)="exitoCreacion.set('')" aria-label="Cerrar notificación" class="rounded px-1 font-bold">×</button>
+    </div>
+    <div *ngIf="exitoRecepcion()" role="status" aria-live="polite" class="fixed right-4 top-24 z-[100] flex max-w-sm items-start gap-3 rounded-xl border border-green-200 bg-white p-4 text-sm text-green-900 shadow-xl">
+      <span class="font-semibold">✓ {{ exitoRecepcion() }}</span>
+      <button type="button" (click)="exitoRecepcion.set('')" aria-label="Cerrar notificación" class="rounded px-1 font-bold">×</button>
+    </div>
+    <div *ngIf="error()" role="alert" class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">{{ error() }}</div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+      <div class="rounded-2xl border border-[#C8A06A]/30 bg-white p-5 shadow-sm">
+        <p class="text-sm text-[#5A3E2B]">Órdenes (filtro aplicado)</p>
+        <strong class="mt-2 block text-3xl">{{ total() }}</strong>
+      </div>
+      <div class="rounded-2xl border border-[#C8A06A]/30 bg-white p-5 shadow-sm">
+        <p class="text-sm text-[#5A3E2B]">Página actual</p>
+        <strong class="mt-2 block text-3xl">{{ pagina() }} <span class="text-lg font-normal text-[#5A3E2B]">de {{ totalPaginas() || 1 }}</span></strong>
+      </div>
+    </div>
+
+    <form (ngSubmit)="aplicarFiltro()" class="flex flex-wrap items-end gap-3 rounded-2xl border border-[#C8A06A]/30 bg-white p-5 shadow-sm">
+      <label class="min-w-52 flex-1 text-sm font-medium">
+        Estado de la orden
+        <select name="estado" [(ngModel)]="filtroEstado" class="mt-1 block w-full rounded-lg border border-[#C8A06A]/60 px-3 py-2.5">
+          <option value="">Todos</option>
+          <option value="borrador">Borrador</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="parcial">Parcial</option>
+          <option value="recibida">Recibida</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+      </label>
+      <button type="submit" [disabled]="cargando()" class="rounded-lg bg-[#C8A06A] px-5 py-2.5 text-sm font-semibold hover:bg-[#D2B16A] disabled:opacity-60">Aplicar filtro</button>
+      <button type="button" (click)="limpiarFiltro()" [disabled]="cargando()" class="rounded-lg border border-[#C8A06A] px-5 py-2.5 text-sm font-semibold hover:bg-[#F2EFE6] disabled:opacity-60">Limpiar</button>
+    </form>
+
+    <div class="overflow-hidden rounded-2xl border border-[#C8A06A]/30 bg-white shadow-sm">
+      <div class="border-b border-[#C8A06A]/30 px-5 py-4">
+        <h2 class="font-['Cormorant_Garamond'] text-2xl font-semibold text-[#5A3E2B]">Historial de órdenes</h2>
+        <p class="text-xs text-[#5A3E2B]">La consulta no modifica existencias ni estados de compra.</p>
+      </div>
+      <p *ngIf="cargando()" class="p-6 text-sm text-[#5A3E2B]" role="status">Consultando órdenes…</p>
+      <p *ngIf="!cargando() && !error() && ordenes().length === 0" class="p-6 text-sm text-[#5A3E2B]">No hay órdenes para el filtro seleccionado.</p>
+      <div *ngIf="!cargando() && ordenes().length > 0" class="overflow-x-auto">
+        <table class="min-w-full text-left text-sm">
+          <thead class="bg-[#F2EFE6] text-xs uppercase tracking-wider text-[#5A3E2B]">
+            <tr><th class="px-5 py-3">Orden</th><th class="px-5 py-3">Proveedor</th><th class="px-5 py-3">Fecha</th><th class="px-5 py-3">Estado</th><th class="px-5 py-3">Insumos</th><th class="px-5 py-3 text-right">Total estimado</th><th class="px-5 py-3 text-right">Acciones</th></tr>
+          </thead>
+          <tbody class="divide-y divide-[#C8A06A]/20">
+            <tr *ngFor="let orden of ordenes()" class="hover:bg-[#F2EFE6]/60">
+              <td class="whitespace-nowrap px-5 py-4 font-semibold">#{{ orden.id }}</td>
+              <td class="px-5 py-4">{{ orden.proveedor }}</td>
+              <td class="whitespace-nowrap px-5 py-4">{{ fecha(orden.fecha_orden) }}</td>
+              <td class="px-5 py-4"><span class="rounded-full bg-[#F2EFE6] px-3 py-1 text-xs font-semibold text-[#5A3E2B]">{{ estadoTexto(orden.estado) }}</span></td>
+              <td class="px-5 py-4">{{ orden.total_ingredientes }}</td>
+              <td class="whitespace-nowrap px-5 py-4 text-right font-semibold">{{ moneda(orden.total_estimado) }}</td>
+              <td class="whitespace-nowrap px-5 py-4 text-right"><button type="button" (click)="abrirDetalle(orden.id)" class="rounded-lg border border-[#5A3E2B] px-3 py-2 font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6]">Ver detalles</button> <button *ngIf="orden.estado === 'borrador' || orden.estado === 'pendiente' || orden.estado === 'parcial'" type="button" (click)="abrirRegistrarRecepcion(orden)" class="ml-2 rounded-lg bg-[#5A3E2B] px-3 py-2 font-semibold text-white hover:bg-[#3F2C20]">{{ orden.estado === 'borrador' ? 'Enviar / recibir' : 'Recibir' }}</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="flex items-center justify-between gap-3 border-t border-[#C8A06A]/30 px-5 py-4">
+        <button type="button" (click)="anterior()" [disabled]="cargando() || pagina() <= 1" class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold disabled:opacity-40">Anterior</button>
+        <span class="text-xs text-[#5A3E2B]">Página {{ pagina() }} de {{ totalPaginas() || 1 }}</span>
+        <button type="button" (click)="siguiente()" [disabled]="cargando() || pagina() >= totalPaginas()" class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div *ngIf="modalAbierto()" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="presentation">
+  <section role="dialog" aria-modal="true" aria-labelledby="titulo-detalle-compra" class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+    <div class="mb-5 flex items-start justify-between gap-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-[#9A7445]">Panadería El Faro · Compras</p>
+        <h2 id="titulo-detalle-compra" class="font-['Cormorant_Garamond'] text-3xl font-semibold text-[#5A3E2B]">Detalle de orden</h2>
+      </div>
+      <button type="button" (click)="cerrarDetalle()" [disabled]="cargandoDetalle()" aria-label="Cerrar detalles" class="rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-50">Cerrar</button>
+    </div>
+    <p *ngIf="cargandoDetalle()" role="status" class="rounded-xl bg-[#F2EFE6] p-5 text-sm">Cargando detalle de la orden…</p>
+    <p *ngIf="errorDetalle()" role="alert" class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800">{{ errorDetalle() }}</p>
+    <ng-container *ngIf="detalleSeleccionado() as compra">
+      <div class="mb-5 grid gap-3 rounded-xl bg-[#F2EFE6] p-4 text-sm sm:grid-cols-2">
+        <p><span class="block text-xs text-[#5A3E2B]">Orden</span><strong>#{{ compra.id }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Estado</span><strong>{{ estadoTexto(compra.estado) }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Proveedor</span><strong>{{ compra.proveedor }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Responsable</span><strong>{{ compra.responsable || 'No registrado' }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Fecha de orden</span><strong>{{ fecha(compra.fecha_orden) }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Contacto</span><strong>{{ compra.proveedor_contacto || 'No registrado' }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Teléfono</span><strong>{{ compra.proveedor_telefono || 'No registrado' }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Correo</span><strong>{{ compra.proveedor_correo || 'No registrado' }}</strong></p>
+      </div>
+      <h3 class="mb-3 text-lg font-bold text-[#5A3E2B]">Ingredientes solicitados</h3>
+      <div class="overflow-x-auto rounded-xl border border-[#C8A06A]/40">
+        <table class="min-w-full text-left text-sm">
+          <thead class="bg-[#F2EFE6] text-[#5A3E2B]"><tr><th class="px-4 py-3">Ingrediente</th><th class="px-4 py-3 text-right">Cantidad</th><th class="px-4 py-3 text-right">Precio unitario</th><th class="px-4 py-3 text-right">Subtotal</th></tr></thead>
+          <tbody class="divide-y divide-[#C8A06A]/30"><tr *ngFor="let item of compra.detalles"><td class="px-4 py-3">{{ item.insumo }}</td><td class="px-4 py-3 text-right">{{ item.cantidad_solicitada }} {{ item.unidad }}</td><td class="px-4 py-3 text-right">{{ moneda(item.precio_unitario) }}</td><td class="px-4 py-3 text-right font-semibold">{{ moneda(item.subtotal_estimado) }}</td></tr></tbody>
+        </table>
+      </div>
+      <div class="mt-5 flex flex-col justify-between gap-2 border-t border-[#C8A06A]/40 pt-4 sm:flex-row sm:items-center">
+        <div><p class="text-xs text-[#5A3E2B]">Observaciones</p><p class="text-sm">{{ compra.observaciones || 'Sin observaciones.' }}</p></div>
+        <div class="text-right"><p class="text-sm text-[#5A3E2B]">Total estimado</p><strong class="text-2xl text-[#5A3E2B]">{{ moneda(compra.total_estimado) }}</strong></div>
+      </div>
+    </ng-container>
+  </section>
+</div>
+
+<!-- Paso 19: formulario independiente; conserva íntegro el historial del Paso 18. -->
+<div *ngIf="modalNuevaOrden()" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-5" role="presentation">
+  <section role="dialog" aria-modal="true" aria-labelledby="titulo-nueva-orden" class="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+    <div class="mb-5 flex items-start justify-between gap-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-[#9A7445]">Panadería El Faro · Compras</p>
+        <h2 id="titulo-nueva-orden" class="font-['Cormorant_Garamond'] text-3xl font-semibold text-[#5A3E2B]">Nueva orden de compra</h2>
+        <p class="mt-1 text-sm text-[#5A3E2B]">Se registrará como borrador. El inventario NO cambiará.</p>
+      </div>
+      <button type="button" (click)="cerrarNuevaOrden()" [disabled]="creandoOrden()" class="rounded-lg border px-3 py-2 text-sm font-semibold disabled:opacity-50">Cerrar</button>
+    </div>
+    <p *ngIf="errorCreacion()" role="alert" class="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{{ errorCreacion() }}</p>
+    <p *ngIf="cargandoCatalogos()" role="status" class="mb-4 rounded-lg bg-[#F2EFE6] p-3 text-sm">Consultando proveedores e ingredientes…</p>
+    <form (ngSubmit)="registrarOrden()" class="space-y-5">
+      <label class="block text-sm font-semibold text-[#5A3E2B]">Proveedor activo *
+        <select name="proveedor" [(ngModel)]="proveedorSeleccionado" (ngModelChange)="cancelarConfirmacionOrden()" [disabled]="cargandoCatalogos() || creandoOrden()" required class="mt-1 block w-full rounded-lg border border-[#C8A06A]/70 p-3 text-[#1A1A1A]">
+          <option [ngValue]="0">Selecciona un proveedor</option>
+          <option *ngFor="let p of proveedores()" [ngValue]="p.id">{{ p.nombre }}</option>
+        </select>
+      </label>
+      <div *ngIf="!cargandoCatalogos() && proveedores().length === 0" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">No hay proveedores activos. Registra uno en el módulo Proveedores.</div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h3 class="font-['Cormorant_Garamond'] text-2xl font-semibold text-[#5A3E2B]">Ingredientes solicitados</h3>
+        <button type="button" (click)="agregarRenglon()" [disabled]="renglones.length >= 100 || creandoOrden()" class="rounded-lg border border-[#5A3E2B] px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:opacity-50">+ Agregar ingrediente</button>
+      </div>
+      <div class="space-y-3">
+        <div *ngFor="let r of renglones; let idx = index" class="grid gap-3 rounded-xl border border-[#C8A06A]/40 bg-[#F2EFE6]/60 p-4 md:grid-cols-12 md:items-end">
+          <label class="text-sm font-medium md:col-span-4">Ingrediente *
+            <select [name]="'insumo-' + idx" [(ngModel)]="r.insumo_id" (ngModelChange)="seleccionarInsumo(idx); cancelarConfirmacionOrden()" [disabled]="creandoOrden()" class="mt-1 w-full rounded-lg border border-[#C8A06A]/70 bg-white p-2.5">
+              <option [ngValue]="0">Seleccionar</option>
+              <option *ngFor="let i of insumos()" [ngValue]="i.id">{{ i.nombre }} ({{ i.unidad }})</option>
+            </select>
+          </label>
+          <label class="text-sm font-medium md:col-span-2">Cantidad *
+            <input [name]="'cantidad-' + idx" [(ngModel)]="r.cantidad" (ngModelChange)="cancelarConfirmacionOrden()" type="text" inputmode="decimal" placeholder="Ej. 2.5000" [disabled]="creandoOrden()" class="mt-1 w-full rounded-lg border border-[#C8A06A]/70 bg-white p-2.5"/>
+          </label>
+          <label class="text-sm font-medium md:col-span-2">Precio unitario (MXN) *
+            <input [name]="'precio-' + idx" [(ngModel)]="r.precio" (ngModelChange)="cancelarConfirmacionOrden()" type="text" inputmode="decimal" placeholder="Ej. 20.00" [disabled]="creandoOrden()" class="mt-1 w-full rounded-lg border border-[#C8A06A]/70 bg-white p-2.5"/>
+          </label>
+          <div class="text-sm md:col-span-2"><p class="text-xs text-[#5A3E2B]">Subtotal estimado</p><strong>{{ moneda(subtotalRenglon(r)) }}</strong></div>
+          <button type="button" (click)="quitarRenglon(idx)" [disabled]="renglones.length === 1 || creandoOrden()" class="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 disabled:opacity-40 md:col-span-2">Quitar</button>
+        </div>
+      </div>
+      <label class="block text-sm font-medium text-[#5A3E2B]">Observaciones (opcional)
+        <textarea name="observacionesOrden" [(ngModel)]="observacionesOrden" (ngModelChange)="cancelarConfirmacionOrden()" rows="3" maxlength="2000" [disabled]="creandoOrden()" class="mt-1 w-full rounded-lg border border-[#C8A06A]/70 p-3" placeholder="Información para la orden…"></textarea>
+      </label>
+      <div *ngIf="confirmarOrden()" class="rounded-xl border border-[#C8A06A] bg-[#FFFAEE] p-4 text-sm text-[#5A3E2B]">
+        <p class="font-bold">¿Crear esta orden en borrador?</p>
+        <p>{{ renglones.length }} ingrediente(s) · {{ moneda(totalPropuesto()) }} estimados. No se modifica el inventario.</p>
+        <button type="button" (click)="cancelarConfirmacionOrden()" class="mt-2 rounded-lg border border-[#C8A06A] px-3 py-2 font-semibold">Volver a editar</button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F2EFE6] p-4">
+        <div><p class="text-xs text-[#5A3E2B]">Presupuesto estimado · MXN</p><strong class="text-2xl text-[#5A3E2B]">{{ moneda(totalPropuesto()) }}</strong></div>
+        <button type="submit" [disabled]="creandoOrden() || cargandoCatalogos() || proveedores().length === 0 || insumos().length === 0" class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-bold text-white hover:bg-[#3F2C20] disabled:opacity-50">{{ creandoOrden() ? 'Registrando…' : (confirmarOrden() ? 'Sí, crear borrador' : 'Revisar y crear borrador') }}</button>
+      </div>
+    </form>
+    <p class="mt-3 text-xs text-[#5A3E2B]">El precio se propone a partir del costo de referencia y puede editarse. Registrar esta orden no genera recepciones, pagos ni movimientos de almacén.</p>
+  </section>
+</div>
+
+
+<!-- Paso 23: historial y detalle de recepciones (solo consulta). -->
+<section id="historial-recepciones" class="bg-[#F2EFE6] px-4 pb-10 font-['Montserrat'] text-[#1A1A1A] sm:px-6 lg:px-8">
+  <div class="mx-auto max-w-7xl space-y-5 rounded-2xl border border-[#C8A06A]/30 bg-white p-4 shadow-sm sm:p-6">
+    <header class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-[0.2em] text-[#9A7445]">Compras · Recepciones</p>
+        <h2 class="font-['Cormorant_Garamond'] text-3xl font-semibold text-[#5A3E2B]">Historial de recepciones</h2>
+        <p class="mt-1 text-sm text-[#5A3E2B]">Consulta entregas confirmadas, pendientes de confirmar y canceladas. Esta sección no modifica existencias.</p>
+      </div>
+      <button type="button" (click)="cargarRecepciones()" [disabled]="cargandoRecepciones()"
+        class="rounded-xl border border-[#5A3E2B] px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:opacity-50">
+        {{ cargandoRecepciones() ? 'Actualizando…' : 'Actualizar recepciones' }}
+      </button>
+    </header>
+    <form (ngSubmit)="aplicarFiltrosRecepcion()" class="grid gap-3 rounded-xl bg-[#F2EFE6] p-4 sm:grid-cols-2 lg:grid-cols-4 lg:items-end">
+      <label class="text-sm font-medium text-[#5A3E2B]">Estado
+        <select name="filtroEstadoRecepcion" [(ngModel)]="filtroEstadoRecepcion"
+          class="mt-1 block w-full rounded-lg border border-[#C8A06A] bg-white px-3 py-2.5">
+          <option value="">Todos</option><option value="confirmada">Confirmada</option>
+          <option value="borrador">Borrador</option><option value="cancelada">Cancelada</option>
+        </select>
+      </label>
+      <label class="text-sm font-medium text-[#5A3E2B]">Número de orden (opcional)
+        <input name="filtroCompraRecepcion" [(ngModel)]="filtroCompraRecepcion" type="text" inputmode="numeric"
+          placeholder="Ej. 3" class="mt-1 block w-full rounded-lg border border-[#C8A06A] bg-white px-3 py-2.5" />
+      </label>
+      <button type="submit" [disabled]="cargandoRecepciones()" class="rounded-lg bg-[#5A3E2B] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">Aplicar filtros</button>
+      <button type="button" (click)="limpiarFiltrosRecepcion()" [disabled]="cargandoRecepciones()" class="rounded-lg border border-[#C8A06A] px-4 py-2.5 text-sm font-semibold disabled:opacity-50">Limpiar</button>
+    </form>
+    <p *ngIf="errorRecepciones()" role="alert" class="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{{ errorRecepciones() }}</p>
+    <p *ngIf="cargandoRecepciones()" role="status" class="text-sm text-[#5A3E2B]">Cargando recepciones…</p>
+    <div class="overflow-x-auto rounded-xl border border-[#C8A06A]/40">
+      <table class="min-w-[760px] w-full text-left text-sm">
+        <thead class="bg-[#F2EFE6] text-[#5A3E2B]"><tr>
+          <th class="px-3 py-3">Recepción</th><th class="px-3 py-3">Orden</th>
+          <th class="px-3 py-3">Proveedor</th><th class="px-3 py-3">Fecha</th>
+          <th class="px-3 py-3">Responsable</th><th class="px-3 py-3">Estado</th>
+          <th class="px-3 py-3 text-right">Detalle</th>
+        </tr></thead>
+        <tbody class="divide-y divide-[#C8A06A]/30">
+          <tr *ngFor="let r of recepciones()" class="hover:bg-[#F2EFE6]/50">
+            <td class="px-3 py-3 font-semibold">#{{ r.id }}</td>
+            <td class="px-3 py-3">#{{ r.compra_id }}</td>
+            <td class="px-3 py-3">{{ r.proveedor }}</td>
+            <td class="px-3 py-3">{{ fecha(r.fecha_recepcion) }}</td>
+            <td class="px-3 py-3">{{ (r.responsable || 'Sin registro') + ' ' + (r.responsable_apellidos || '') }}</td>
+            <td class="px-3 py-3"><span class="rounded-full bg-[#F2EFE6] px-3 py-1 text-xs font-semibold">{{ estadoRecepcionTexto(r.estado) }}</span></td>
+            <td class="px-3 py-3 text-right"><button type="button" (click)="abrirDetalleRecepcion(r.id)" class="rounded-lg border border-[#5A3E2B] px-3 py-2 font-semibold text-[#5A3E2B]">Ver detalles</button></td>
+          </tr>
+          <tr *ngIf="!cargandoRecepciones() && recepciones().length === 0"><td colspan="7" class="px-4 py-7 text-center text-[#5A3E2B]">No hay recepciones con estos filtros.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <p class="text-[#5A3E2B]">{{ totalRecepciones() }} recepciones · Página {{ paginaRecepciones() }} de {{ paginasRecepciones() || 1 }}</p>
+      <div class="flex gap-2">
+        <button type="button" (click)="anteriorRecepciones()" [disabled]="cargandoRecepciones() || paginaRecepciones() <= 1" class="rounded-lg border px-4 py-2 disabled:opacity-40">Anterior</button>
+        <button type="button" (click)="siguienteRecepciones()" [disabled]="cargandoRecepciones() || paginaRecepciones() >= paginasRecepciones()" class="rounded-lg border px-4 py-2 disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div *ngIf="modalRecepcionAbierto()" class="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-3 sm:p-5" role="presentation">
+  <section role="dialog" aria-modal="true" aria-labelledby="titulo-detalle-recepcion" class="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+    <div class="mb-5 flex items-start justify-between gap-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-[#9A7445]">Trazabilidad · Almacén</p>
+        <h2 id="titulo-detalle-recepcion" class="font-['Cormorant_Garamond'] text-3xl font-semibold text-[#5A3E2B]">Detalle de recepción</h2>
+      </div>
+      <button type="button" (click)="cerrarDetalleRecepcion()" [disabled]="cargandoDetalleRecepcion()" class="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">Cerrar</button>
+    </div>
+    <p *ngIf="cargandoDetalleRecepcion()" role="status" class="rounded-lg bg-[#F2EFE6] p-4 text-sm">Consultando datos de recepción…</p>
+    <p *ngIf="errorDetalleRecepcion()" role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-800">{{ errorDetalleRecepcion() }}</p>
+    <ng-container *ngIf="recepcionSeleccionada() as r">
+      <div class="mb-5 grid gap-3 rounded-xl bg-[#F2EFE6] p-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
+        <p><span class="block text-xs text-[#5A3E2B]">Recepción</span><strong>#{{ r.id }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Orden asociada</span><strong>#{{ r.compra_id }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Estado</span><strong>{{ estadoRecepcionTexto(r.estado) }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Proveedor</span><strong>{{ r.proveedor }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Responsable</span><strong>{{ r.responsable || 'No registrado' }} {{ r.responsable_apellidos || '' }}</strong></p>
+        <p><span class="block text-xs text-[#5A3E2B]">Fecha</span><strong>{{ fecha(r.fecha_recepcion) }}</strong></p>
+      </div>
+      <h3 class="mb-3 text-lg font-semibold text-[#5A3E2B]">Ingredientes recibidos</h3>
+      <div class="overflow-x-auto rounded-xl border border-[#C8A06A]/40">
+        <table class="min-w-[680px] w-full text-left text-sm">
+          <thead class="bg-[#F2EFE6] text-[#5A3E2B]"><tr>
+            <th class="px-3 py-3">Ingrediente</th><th class="px-3 py-3 text-right">Solicitado en orden</th>
+            <th class="px-3 py-3 text-right">Recibido en entrega</th><th class="px-3 py-3 text-right">Costo real unitario</th><th class="px-3 py-3 text-right">Subtotal real</th>
+          </tr></thead>
+          <tbody class="divide-y divide-[#C8A06A]/30">
+            <tr *ngFor="let d of r.detalles">
+              <td class="px-3 py-3">{{ d.insumo }}</td>
+              <td class="px-3 py-3 text-right">{{ d.cantidad_solicitada }} {{ d.unidad }}</td>
+              <td class="px-3 py-3 text-right">{{ d.cantidad_recibida }} {{ d.unidad }}</td>
+              <td class="px-3 py-3 text-right">{{ moneda(d.costo_unitario_real) }}</td>
+              <td class="px-3 py-3 text-right font-semibold">{{ moneda(d.subtotal_real) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-[#C8A06A]/40 pt-4">
+        <p class="max-w-xl text-sm"><strong>Observaciones:</strong> {{ r.observaciones || 'Sin observaciones' }}</p>
+        <div class="text-right"><p class="text-sm text-[#5A3E2B]">Total real de esta recepción (MXN)</p><strong class="text-2xl text-[#5A3E2B]">{{ moneda(r.total_real) }}</strong></div>
+      </div>
+    </ng-container>
+  </section>
+</div>
+
+
+<!-- Paso 24: recepción parcial/completa desde una orden. -->
+<div *ngIf="modalRegistrarRecepcion()" class="fixed inset-0 z-[70] flex items-center justify-center bg-black/60 p-3 sm:p-5" role="presentation">
+  <section role="dialog" aria-modal="true" aria-labelledby="titulo-registro-recepcion" class="max-h-[94vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-[#9A7445]">Almacén · Recepción de compras</p>
+        <h2 id="titulo-registro-recepcion" class="font-['Cormorant_Garamond'] text-3xl font-semibold text-[#5A3E2B]">Registrar mercancía recibida</h2>
+        <p class="text-sm text-[#5A3E2B]" *ngIf="ordenRecepcion() as o">Orden #{{ o.id }} · {{ o.proveedor }} · {{ estadoTexto(o.estado) }}</p>
+      </div>
+      <button type="button" (click)="cerrarRegistrarRecepcion()" [disabled]="guardandoRecepcion() || enviandoOrden()" class="rounded-lg border px-4 py-2 text-sm font-semibold disabled:opacity-50">Cerrar</button>
+    </div>
+    <p *ngIf="errorRegistrarRecepcion()" role="alert" class="mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800">{{ errorRegistrarRecepcion() }}</p>
+    <p *ngIf="cargandoPendientes()" role="status" class="rounded-lg bg-[#F2EFE6] p-4 text-sm">Consultando cantidades recibidas y pendientes…</p>
+    <ng-container *ngIf="ordenRecepcion() as o">
+      <div *ngIf="!cargandoPendientes() && o.estado === 'borrador'" class="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
+        <p>Esta orden todavía está en <strong>borrador</strong>. Primero debes pasarla a <strong>pendiente</strong>. Enviar no modifica existencias.</p>
+        <div *ngIf="confirmarEnvio()" class="rounded-lg border border-[#C8A06A] bg-white p-3">
+          <p class="font-semibold">¿Enviar la orden #{{ o.id }}?</p>
+          <p>La orden quedará pendiente; no se modificarán existencias.</p>
+          <button type="button" (click)="cancelarConfirmacionEnvio()" class="mt-2 rounded-lg border px-3 py-2">Volver</button>
+        </div>
+        <button type="button" (click)="enviarOrdenRecepcion()" [disabled]="enviandoOrden() || !!errorRegistrarRecepcion()" class="rounded-lg bg-[#5A3E2B] px-4 py-3 font-semibold text-white disabled:opacity-50">{{ enviandoOrden() ? 'Enviando…' : (confirmarEnvio() ? 'Sí, enviar orden' : 'Confirmar envío de orden') }}</button>
+      </div>
+      <form *ngIf="!cargandoPendientes() && (o.estado === 'pendiente' || o.estado === 'parcial')" (ngSubmit)="registrarRecepcion()" class="space-y-4">
+        <p class="rounded-lg bg-[#F2EFE6] p-3 text-sm text-[#5A3E2B]">Introduce únicamente lo que llegó físicamente al almacén. Deja en blanco o en cero los artículos que no llegaron. Las cantidades pendientes incluyen todas las recepciones confirmadas anteriores.</p>
+        <div class="overflow-x-auto rounded-lg border border-[#C8A06A]/40">
+          <table class="min-w-[860px] w-full text-left text-sm">
+            <thead class="bg-[#F2EFE6] text-[#5A3E2B]"><tr>
+              <th class="px-3 py-3">Ingrediente</th><th class="px-3 py-3 text-right">Solicitado</th>
+              <th class="px-3 py-3 text-right">Ya recibido</th><th class="px-3 py-3 text-right">Pendiente</th>
+              <th class="px-3 py-3">Recibir ahora</th><th class="px-3 py-3">Costo real unitario (MXN)</th>
+            </tr></thead>
+            <tbody class="divide-y divide-[#C8A06A]/30">
+              <tr *ngFor="let linea of renglonesPendientes()">
+                <td class="px-3 py-3 font-semibold">{{ linea.insumo }} <span class="block text-xs font-normal text-[#5A3E2B]">{{ linea.unidad }}</span></td>
+                <td class="px-3 py-3 text-right">{{ linea.cantidad_solicitada }}</td>
+                <td class="px-3 py-3 text-right">{{ linea.cantidad_recibida }}</td>
+                <td class="px-3 py-3 text-right font-semibold">{{ linea.cantidad_pendiente }}</td>
+                <td class="px-3 py-3"><input [name]="'recibir-' + linea.compra_detalle_id" [(ngModel)]="cantidadesRecepcion[linea.compra_detalle_id]" (ngModelChange)="cancelarConfirmacionRecepcion()" [disabled]="guardandoRecepcion() || linea.cantidad_pendiente <= 0" placeholder="0.0000" inputmode="decimal" type="text" class="w-32 rounded-lg border border-[#C8A06A] p-2" /></td>
+                <td class="px-3 py-3"><input [name]="'costo-' + linea.compra_detalle_id" [(ngModel)]="costosRecepcion[linea.compra_detalle_id]" (ngModelChange)="cancelarConfirmacionRecepcion()" [disabled]="guardandoRecepcion() || linea.cantidad_pendiente <= 0" inputmode="decimal" type="text" class="w-32 rounded-lg border border-[#C8A06A] p-2" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <label class="block text-sm font-semibold text-[#5A3E2B]">Observaciones (opcional)
+          <textarea name="observacionesRecepcion" [(ngModel)]="observacionesRecepcion" (ngModelChange)="cancelarConfirmacionRecepcion()" [disabled]="guardandoRecepcion()" rows="3" maxlength="2000" class="mt-1 block w-full rounded-lg border border-[#C8A06A] p-3" placeholder="Proveedor, número de entrega, condiciones de mercancía…"></textarea>
+        </label>
+        <div *ngIf="confirmarRecepcion()" class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p class="font-bold">¿Confirmar recepción de mercancía?</p>
+          <p>Esta operación aumentará las existencias. Revisa cantidades y costos antes de continuar.</p>
+          <button type="button" (click)="cancelarConfirmacionRecepcion()" class="mt-2 rounded-lg border border-amber-400 px-3 py-2 font-semibold">Volver a revisar</button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#F2EFE6] p-4">
+          <div><p class="text-xs text-[#5A3E2B]">Costo aproximado de esta entrega</p><strong class="text-2xl text-[#5A3E2B]">{{ moneda(totalRecepcionPropuesto()) }}</strong></div>
+          <button type="submit" [disabled]="guardandoRecepcion() || !!errorRegistrarRecepcion()" class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-bold text-white disabled:opacity-50">{{ guardandoRecepcion() ? 'Confirmando…' : (confirmarRecepcion() ? 'Sí, registrar recepción' : 'Revisar y confirmar recepción') }}</button>
+        </div>
+        <p class="text-xs text-red-800">Al confirmar, Flask actualizará existencias y registrará movimientos. Si ocurre un error de red, consulta primero el historial antes de intentar nuevamente.</p>
+      </form>
+    </ng-container>
+  </section>
+</div>

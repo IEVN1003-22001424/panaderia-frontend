@@ -1,0 +1,388 @@
+<section class="mx-auto max-w-[1600px] space-y-6 pb-12">
+  <!-- Encabezado -->
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-[#A18160]">Almacén · Catálogo</p>
+      <h1 class="mt-1 font-serif text-3xl font-bold text-[#302116] sm:text-4xl">Materias Primas</h1>
+    </div>
+    <button type="button" (click)="cargarCatalogo()" [disabled]="cargando()"
+      class="rounded-lg bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#302116] disabled:cursor-not-allowed disabled:opacity-50">
+      {{ cargando() ? 'Actualizando...' : 'Actualizar catálogo' }}
+    </button>
+  </div>
+
+  <!-- Confirmación de última entrada -->
+  <div *ngIf="ultimoMovimiento() as movimiento" role="status"
+    class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">
+    <strong>Entrada registrada · Movimiento #{{ movimiento.id }}</strong>
+    <p class="mt-1">{{ movimiento.insumo }}: +{{ movimiento.cantidad | number:'1.0-4' }} {{ movimiento.unidad }}.
+      Nuevo saldo: {{ movimiento.saldo_nuevo | number:'1.0-4' }} {{ movimiento.unidad }}.</p>
+  </div>
+
+  <!-- Formulario de entrada -->
+  <section *ngIf="insumoEntrada() as item" class="rounded-2xl border border-[#C8A06A] bg-white p-5 shadow-sm sm:p-6" aria-labelledby="tituloEntrada">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 id="tituloEntrada" class="font-serif text-2xl font-bold text-[#302116]">Nueva entrada de almacén</h2>
+        <p class="mt-1 text-sm text-gray-600">{{ item.nombre }} · {{ item.unidad_nombre }} ({{ item.unidad }})</p>
+      </div>
+      <button type="button" (click)="cerrarEntrada()" [disabled]="guardandoEntrada()"
+        class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:opacity-50">Cancelar</button>
+    </div>
+
+    <div *ngIf="errorEntrada()" role="alert" class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ errorEntrada() }}</div>
+
+    <div class="mt-5 grid gap-4 md:grid-cols-2" *ngIf="!confirmandoEntrada()">
+      <div>
+        <label for="cantidadEntrada" class="mb-2 block text-sm font-semibold text-[#302116]">Cantidad recibida ({{ item.unidad }})</label>
+        <input id="cantidadEntrada" type="text" inputmode="decimal" name="cantidadEntrada"
+          [(ngModel)]="cantidadEntrada" [disabled]="guardandoEntrada()" placeholder="Ejemplo: 2.5000"
+          class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]" />
+        <p class="mt-1 text-xs text-gray-500">Usa punto decimal, máximo 4 decimales y cantidad mayor que cero.</p>
+      </div>
+      <div>
+        <label for="observacionesEntrada" class="mb-2 block text-sm font-semibold text-[#302116]">Observaciones (opcional)</label>
+        <textarea id="observacionesEntrada" name="observacionesEntrada" rows="2" maxlength="500"
+          [(ngModel)]="observacionesEntrada" [disabled]="guardandoEntrada()" placeholder="Origen de la entrega o referencia interna"
+          class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]"></textarea>
+      </div>
+    </div>
+
+    <div *ngIf="confirmandoEntrada()" class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4">
+      <p class="mt-2 text-sm text-gray-700">Registrarás <strong>+{{ cantidadEntrada }} {{ item.unidad }}</strong> de <strong>{{ item.nombre }}</strong>.</p>
+      <p class="mt-1 text-sm text-gray-700">Saldo consultado: {{ item.existencia | number:'1.0-4' }} {{ item.unidad }}.</p>
+    </div>
+
+    <div class="mt-5 flex flex-wrap gap-3">
+      <button *ngIf="!confirmandoEntrada()" type="button" (click)="revisarEntrada()" [disabled]="guardandoEntrada()"
+        class="rounded-lg bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Revisar entrada</button>
+      <button *ngIf="confirmandoEntrada()" type="button" (click)="registrarEntrada()" [disabled]="guardandoEntrada()"
+        class="rounded-lg bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+        {{ guardandoEntrada() ? 'Registrando entrada...' : 'Sí, registrar entrada' }}
+      </button>
+      <button *ngIf="confirmandoEntrada()" type="button" (click)="confirmandoEntrada.set(false)" [disabled]="guardandoEntrada()"
+        class="rounded-lg border border-[#C8A06A] px-5 py-3 text-sm font-semibold text-[#5A3E2B] disabled:opacity-50">Volver a editar</button>
+    </div>
+  </section>
+
+
+  <!-- Configuración de mínimos y máximos -->
+  <section *ngIf="insumoLimites() as item" class="rounded-2xl border border-[#C8A06A] bg-white p-5 shadow-sm sm:p-6" aria-labelledby="tituloLimites">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 id="tituloLimites" class="font-serif text-2xl font-bold text-[#302116]">Configurar límites de abastecimiento</h2>
+        <p class="mt-1 text-sm text-gray-600">{{ item.nombre }} · {{ item.unidad }} · Disponible: {{ item.disponible | number:'1.0-4' }} {{ item.unidad }}</p>
+      </div>
+      <button type="button" (click)="cerrarLimites()" [disabled]="guardandoLimites()" class="rounded-lg border border-gray-200 px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:opacity-50">Cancelar</button>
+    </div>
+    <div *ngIf="errorLimites()" role="alert" class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{{ errorLimites() }}</div>
+    <div *ngIf="!confirmandoLimites()" class="mt-5 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="stockMinimo" class="mb-2 block text-sm font-semibold text-[#302116]">Stock mínimo ({{ item.unidad }})</label>
+        <input id="stockMinimo" name="stockMinimo" type="text" inputmode="decimal" [(ngModel)]="stockMinimo" [disabled]="guardandoLimites()" placeholder="Ejemplo: 15.0000" class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]" />
+      </div>
+      <div>
+        <label for="stockMaximo" class="mb-2 block text-sm font-semibold text-[#302116]">Stock máximo ({{ item.unidad }})</label>
+        <input id="stockMaximo" name="stockMaximo" type="text" inputmode="decimal" [(ngModel)]="stockMaximo" [disabled]="guardandoLimites()" placeholder="Ejemplo: 60.0000" class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]" />
+      </div>
+      <p class="sm:col-span-2 text-xs text-gray-500">Usa punto decimal y máximo 4 decimales. El máximo debe ser estrictamente mayor que el mínimo. Esta operación no modifica existencias.</p>
+    </div>
+    <div *ngIf="confirmandoLimites()" class="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-[#5A3E2B]">
+      <p class="font-semibold">Confirma los límites de {{ item.nombre }}</p>
+      <p class="mt-2">Mínimo: <strong>{{ stockMinimo }} {{ item.unidad }}</strong> · Máximo: <strong>{{ stockMaximo }} {{ item.unidad }}</strong></p>
+    </div>
+    <div class="mt-5 flex flex-wrap gap-3">
+      <button *ngIf="!confirmandoLimites()" type="button" (click)="revisarLimites()" [disabled]="guardandoLimites()" class="rounded-lg bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">Revisar límites</button>
+      <button *ngIf="confirmandoLimites()" type="button" (click)="guardarLimites()" [disabled]="guardandoLimites()" class="rounded-lg bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{{ guardandoLimites() ? 'Guardando...' : 'Sí, guardar límites' }}</button>
+      <button *ngIf="confirmandoLimites()" type="button" (click)="confirmandoLimites.set(false)" [disabled]="guardandoLimites()" class="rounded-lg border border-[#C8A06A] px-5 py-3 text-sm font-semibold text-[#5A3E2B] disabled:opacity-50">Volver a editar</button>
+    </div>
+  </section>
+  <div *ngIf="mensajeLimites()" role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900">{{ mensajeLimites() }}</div>
+
+  <!-- Error -->
+  <div *ngIf="error()" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+    <p>{{ error() }}</p>
+    <button type="button" (click)="cargarCatalogo()" [disabled]="cargando()"
+      class="mt-2 font-semibold underline disabled:opacity-50">Reintentar</button>
+  </div>
+
+  <!-- Indicadores -->
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4 sm:gap-4">
+    <div class="rounded-2xl border border-[#E8E1D8] bg-white p-4 shadow-sm sm:p-5">
+      <p class="text-xs text-gray-500">Insumos registrados</p>
+      <p class="mt-2 text-3xl font-bold text-[#302116]">{{ total() }}</p>
+    </div>
+    <div class="rounded-2xl border border-[#E8E1D8] bg-white p-4 shadow-sm sm:p-5">
+      <p class="text-xs text-gray-500">Activos</p>
+      <p class="mt-2 text-3xl font-bold text-[#302116]">{{ totalActivos() }}</p>
+    </div>
+    <div class="rounded-2xl border border-[#E8E1D8] bg-white p-4 shadow-sm sm:p-5">
+      <p class="text-xs text-gray-500">Activos con existencia</p>
+      <p class="mt-2 text-3xl font-bold text-[#397552]">{{ conExistencia() }}</p>
+    </div>
+    <div class="rounded-2xl border border-[#E8E1D8] bg-white p-4 shadow-sm sm:p-5">
+      <p class="text-xs text-gray-500">Activos agotados</p>
+      <p class="mt-2 text-3xl font-bold text-[#A33A32]">{{ sinExistencia() }}</p>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div class="rounded-2xl border border-[#E8E1D8] bg-white p-5 shadow-sm">
+    <div class="grid gap-4 md:grid-cols-3">
+      <div>
+        <label for="buscarInsumo" class="mb-2 block text-sm font-semibold text-[#302116]">Buscar</label>
+        <input id="buscarInsumo" type="search" [ngModel]="busqueda()" (ngModelChange)="actualizarBusqueda($event)"
+          placeholder="Nombre o unidad de medida"
+          class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]" />
+      </div>
+      <div>
+        <label for="estadoInsumo" class="mb-2 block text-sm font-semibold text-[#302116]">Estado del insumo</label>
+        <select id="estadoInsumo" [ngModel]="filtroEstado()" (ngModelChange)="actualizarEstado($event)"
+          class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]">
+          <option value="todos">Todos</option>
+          <option value="activos">Activos</option>
+          <option value="inactivos">Inactivos</option>
+        </select>
+      </div>
+      <div>
+        <label for="existenciaInsumo" class="mb-2 block text-sm font-semibold text-[#302116]">Disponibilidad</label>
+        <select id="existenciaInsumo" [ngModel]="filtroExistencia()" (ngModelChange)="actualizarExistencia($event)"
+          class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]">
+          <option value="todos">Todas las existencias</option>
+          <option value="disponible">Con disponibilidad</option>
+          <option value="agotado">Sin disponibilidad</option>
+        </select>
+      </div>
+    </div>
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <p class="text-xs text-gray-500">
+        Mostrando {{ filtradas().length }} de {{ total() }} materias primas
+        <span *ngIf="ultimaActualizacion() as fecha"> · Última consulta: {{ fecha | date:'shortTime' }}</span>
+      </p>
+      <button type="button" (click)="limpiarFiltros()" class="text-sm font-semibold text-[#5A3E2B] hover:underline">Limpiar filtros</button>
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="overflow-hidden rounded-2xl border border-[#E8E1D8] bg-white shadow-sm">
+    <div class="border-b border-[#E8E1D8] p-5">
+      <h2 class="font-serif text-2xl font-bold text-[#302116]">Catálogo de ingredientes</h2>
+      <p class="mt-1 text-xs text-gray-500">Disponible = existencia menos unidades reservadas.</p>
+    </div>
+
+    <p *ngIf="cargando()" class="p-6 text-sm text-[#5A3E2B]">Consultando materias primas...</p>
+    <p *ngIf="!cargando() && consultaRealizada() && filtradas().length === 0" class="p-6 text-sm text-gray-500">
+      No hay materias primas que coincidan con los filtros seleccionados.
+    </p>
+
+    <div *ngIf="!cargando() && filtradas().length > 0" class="overflow-x-auto">
+      <table class="w-full min-w-[780px] text-left text-sm">
+        <thead class="bg-[#F2EFE6] text-xs uppercase tracking-wide text-[#5A3E2B]">
+          <tr>
+            <th scope="col" class="px-5 py-4">Materia prima</th>
+            <th scope="col" class="px-5 py-4">Estado</th>
+            <th scope="col" class="px-5 py-4 text-right">Existencia</th>
+            <th scope="col" class="px-5 py-4 text-right">Reservado</th>
+            <th scope="col" class="px-5 py-4 text-right">Disponible</th>
+            <th scope="col" class="px-5 py-4 text-right">Costo referencia</th>
+            <th scope="col" class="px-5 py-4 text-right">Acción</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let item of filtradas()" class="hover:bg-[#FCFBF9]">
+            <td class="px-5 py-4">
+              <div class="font-semibold text-[#302116]">{{ item.nombre }}</div>
+              <div class="mt-1 text-xs text-gray-500">{{ item.unidad_nombre }} ({{ item.unidad }})</div>
+            </td>
+            <td class="px-5 py-4">
+              <span [class]="item.activo ? 'rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800' : 'rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600'">
+                {{ item.activo ? 'Activo' : 'Inactivo' }}
+              </span>
+            </td>
+            <td class="px-5 py-4 text-right tabular-nums">{{ item.existencia | number:'1.0-4' }} {{ item.unidad }}</td>
+            <td class="px-5 py-4 text-right tabular-nums">{{ item.reservado | number:'1.0-4' }} {{ item.unidad }}</td>
+            <td class="px-5 py-4 text-right tabular-nums">
+              <span [class]="item.disponible > 0 ? 'font-bold text-[#397552]' : 'font-bold text-[#A33A32]'">
+                {{ item.disponible | number:'1.0-4' }} {{ item.unidad }}
+              </span>
+            </td>
+            <td class="px-5 py-4 text-right tabular-nums">{{ item.costo_referencia | currency:'MXN':'symbol':'1.2-2' }} / {{ item.unidad }}</td>
+            <td class="px-5 py-4 text-right">
+              <button type="button" (click)="abrirEntrada(item)" [disabled]="!item.activo || guardandoEntrada()"
+                class="whitespace-nowrap rounded-lg border border-[#C8A06A] px-3 py-2 text-xs font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:cursor-not-allowed disabled:opacity-40">
+                Registrar entrada
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+
+  <!-- Panel de abastecimiento: consulta y parámetros de alerta -->
+  <section class="overflow-hidden rounded-2xl border border-[#E8E1D8] bg-white shadow-sm" aria-labelledby="tituloAlertas">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E1D8] p-5">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-[#A18160]">Control de existencias</p>
+        <h2 id="tituloAlertas" class="mt-1 font-serif text-2xl font-bold text-[#302116]">Alertas de abastecimiento</h2>
+      </div>
+      <button type="button" (click)="cargarAlertas()" [disabled]="cargandoAlertas()" class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-50">{{ cargandoAlertas() ? 'Consultando...' : 'Actualizar alertas' }}</button>
+    </div>
+
+    <div *ngIf="resumenAlertas() as resumen" class="grid grid-cols-2 gap-3 p-5 lg:grid-cols-4">
+      <div class="rounded-xl bg-[#F2EFE6] p-4"><p class="text-xs text-[#5A3E2B]">Insumos activos</p><p class="mt-1 text-2xl font-bold text-[#302116]">{{ resumen.total_insumos }}</p></div>
+      <div class="rounded-xl bg-green-50 p-4"><p class="text-xs text-green-800">Suficientes</p><p class="mt-1 text-2xl font-bold text-green-800">{{ resumen.suficientes }}</p></div>
+      <div class="rounded-xl bg-red-50 p-4"><p class="text-xs text-red-800">Requieren atención</p><p class="mt-1 text-2xl font-bold text-red-800">{{ resumen.reabastecer + resumen.sin_existencia }}</p></div>
+      <div class="rounded-xl bg-amber-50 p-4"><p class="text-xs text-amber-800">Sin configurar</p><p class="mt-1 text-2xl font-bold text-amber-800">{{ resumen.sin_configurar }}</p></div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3 px-5 pb-5">
+      <label for="filtroAlerta" class="text-sm font-semibold text-[#302116]">Mostrar:</label>
+      <select id="filtroAlerta" [ngModel]="filtroAlerta()" (ngModelChange)="filtroAlerta.set($event)" class="rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-2 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]">
+        <option value="todas">Todas las materias primas activas</option>
+        <option value="atencion">Requieren atención</option>
+        <option value="sin_configurar">Sin configurar</option>
+      </select>
+    </div>
+
+    <div *ngIf="errorAlertas()" role="alert" class="mx-5 mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
+      {{ errorAlertas() }}
+      <button type="button" (click)="cargarAlertas()" class="ml-2 font-semibold underline">Reintentar</button>
+    </div>
+    <p *ngIf="cargandoAlertas()" class="px-5 pb-4 text-sm text-[#5A3E2B]">Consultando alertas...</p>
+    <p *ngIf="!cargandoAlertas() && alertasConsultadas() && alertasFiltradas().length === 0" class="px-5 pb-4 text-sm text-gray-500">No hay materias primas para este filtro.</p>
+
+    <div *ngIf="!cargandoAlertas() && alertasFiltradas().length > 0" class="overflow-x-auto">
+      <table class="w-full min-w-[880px] text-left text-sm">
+        <thead class="bg-[#F2EFE6] text-xs uppercase tracking-wide text-[#5A3E2B]">
+          <tr>
+            <th scope="col" class="px-4 py-4">Materia prima</th>
+            <th scope="col" class="px-4 py-4 text-right">Disponible</th>
+            <th scope="col" class="px-4 py-4 text-right">Mínimo</th>
+            <th scope="col" class="px-4 py-4 text-right">Máximo</th>
+            <th scope="col" class="px-4 py-4 text-right">Compra sugerida</th>
+            <th scope="col" class="px-4 py-4">Estado</th>
+            <th scope="col" class="px-4 py-4 text-right">Acción</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let item of alertasFiltradas()" class="hover:bg-[#FCFBF9]">
+            <td class="px-4 py-4 font-semibold text-[#302116]">{{ item.nombre }}</td>
+            <td class="px-4 py-4 text-right tabular-nums">{{ item.disponible | number:'1.0-4' }} {{ item.unidad }}</td>
+            <td class="px-4 py-4 text-right tabular-nums">{{ item.stock_minimo == null ? '—' : (item.stock_minimo | number:'1.0-4') }}</td>
+            <td class="px-4 py-4 text-right tabular-nums">{{ item.stock_maximo == null ? '—' : (item.stock_maximo | number:'1.0-4') }}</td>
+            <td class="px-4 py-4 text-right tabular-nums">{{ item.compra_sugerida == null ? '—' : (item.compra_sugerida | number:'1.0-4') }}</td>
+            <td class="px-4 py-4">
+              <span [class]="item.estado === 'suficiente' ? 'rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800' : item.estado === 'sin_configurar' ? 'rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700' : 'rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800'">
+                {{ item.estado === 'suficiente' ? 'Suficiente' : item.estado === 'sin_configurar' ? 'Sin configurar' : item.estado === 'sin_existencia' ? 'Sin existencia' : 'Reabastecer' }}
+              </span>
+            </td>
+            <td class="px-4 py-4 text-right">
+              <button type="button" (click)="abrirLimites(item)" [disabled]="guardandoLimites()" class="whitespace-nowrap rounded-lg border border-[#C8A06A] px-3 py-2 text-xs font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-50">{{ item.stock_minimo == null ? 'Configurar límites' : 'Editar límites' }}</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="border-t border-[#E8E1D8] px-5 py-4 text-xs text-gray-500">La compra sugerida sirve como referencia para alcanzar el máximo; no crea órdenes de compra ni modifica inventario.</p>
+  </section>
+
+  <!-- Historial de movimientos. Consulta de solo lectura -->
+  <section class="overflow-hidden rounded-2xl border border-[#E8E1D8] bg-white shadow-sm" aria-labelledby="tituloMovimientos">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8E1D8] p-5">
+      <div>
+        <h2 id="tituloMovimientos" class="font-serif text-2xl font-bold text-[#302116]">Historial de movimientos</h2>
+      </div>
+      <button type="button" (click)="cargarMovimientos()" [disabled]="cargandoMovimientos()"
+        class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-50">
+        {{ cargandoMovimientos() ? 'Consultando...' : 'Actualizar historial' }}
+      </button>
+    </div>
+
+    <div class="grid gap-4 p-5 md:grid-cols-2">
+      <div>
+        <label for="tipoMovimiento" class="mb-2 block text-sm font-semibold text-[#302116]">Tipo de movimiento</label>
+        <select id="tipoMovimiento" [ngModel]="filtroTipoMovimiento()" (ngModelChange)="cambiarTipoMovimiento($event)"
+          class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]">
+          <option value="">Todos los movimientos</option>
+          <option value="entrada">Entradas</option>
+          <option value="salida">Salidas</option>
+          <option value="ajuste">Ajustes</option>
+        </select>
+      </div>
+      <div>
+        <label for="insumoMovimiento" class="mb-2 block text-sm font-semibold text-[#302116]">Materia prima</label>
+        <select id="insumoMovimiento" [ngModel]="filtroInsumoMovimiento() ?? ''" (ngModelChange)="cambiarInsumoMovimiento($event)"
+          class="w-full rounded-lg border border-gray-200 bg-[#FCFBF9] px-4 py-3 text-sm focus:border-[#C8A06A] focus:ring-[#C8A06A]">
+          <option value="">Todas las materias primas</option>
+          <option *ngFor="let item of materiasPrimas()" [value]="item.id">{{ item.nombre }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div *ngIf="errorMovimientos()" role="alert" class="mx-5 mb-4 rounded-lg bg-red-50 p-4 text-sm text-red-700">
+      {{ errorMovimientos() }}
+      <button type="button" (click)="cargarMovimientos()" class="ml-3 font-semibold underline">Reintentar</button>
+    </div>
+    <p *ngIf="cargandoMovimientos()" class="px-5 pb-4 text-sm text-[#5A3E2B]">Consultando movimientos...</p>
+    <p *ngIf="!cargandoMovimientos() && movimientosConsultados() && movimientos().length === 0" class="px-5 pb-4 text-sm text-gray-500">
+      No hay movimientos que coincidan con los filtros seleccionados.
+    </p>
+
+    <div *ngIf="!cargandoMovimientos() && movimientos().length > 0" class="overflow-x-auto">
+      <table class="w-full min-w-[1100px] text-left text-sm">
+        <thead class="bg-[#F2EFE6] text-xs uppercase tracking-wide text-[#5A3E2B]">
+          <tr>
+            <th scope="col" class="px-4 py-4">Fecha</th>
+            <th scope="col" class="px-4 py-4">Materia prima</th>
+            <th scope="col" class="px-4 py-4">Tipo y motivo</th>
+            <th scope="col" class="px-4 py-4 text-right">Cantidad</th>
+            <th scope="col" class="px-4 py-4 text-right">Saldo anterior</th>
+            <th scope="col" class="px-4 py-4 text-right">Saldo nuevo</th>
+            <th scope="col" class="px-4 py-4">Responsable</th>
+            <th scope="col" class="px-4 py-4">Referencia</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let m of movimientos()" class="hover:bg-[#FCFBF9]">
+            <td class="whitespace-nowrap px-4 py-4 text-xs text-gray-600">{{ m.fecha_movimiento | date:'dd/MM/yyyy HH:mm' }}</td>
+            <td class="px-4 py-4 font-semibold text-[#302116]">{{ m.insumo }}</td>
+            <td class="px-4 py-4">
+              <span [class]="m.tipo_movimiento === 'entrada' ? 'font-semibold text-[#397552]' : m.tipo_movimiento === 'salida' ? 'font-semibold text-[#A33A32]' : 'font-semibold text-[#5A3E2B]'">
+                {{ m.tipo_movimiento === 'entrada' ? 'Entrada' : m.tipo_movimiento === 'salida' ? 'Salida' : 'Ajuste' }}
+              </span>
+              <p class="mt-1 text-xs text-gray-500">{{ m.motivo || 'Sin motivo' }}</p>
+            </td>
+            <td class="whitespace-nowrap px-4 py-4 text-right font-semibold tabular-nums">
+              {{ m.tipo_movimiento === 'salida' ? '−' : m.tipo_movimiento === 'entrada' ? '+' : '' }}{{ m.cantidad | number:'1.0-4' }} {{ m.unidad }}
+            </td>
+            <td class="whitespace-nowrap px-4 py-4 text-right tabular-nums">{{ m.saldo_anterior | number:'1.0-4' }} {{ m.unidad }}</td>
+            <td class="whitespace-nowrap px-4 py-4 text-right tabular-nums">{{ m.saldo_nuevo | number:'1.0-4' }} {{ m.unidad }}</td>
+            <td class="px-4 py-4">{{ m.responsable || 'No registrado' }}</td>
+            <td class="px-4 py-4 text-xs text-gray-600">
+              <span *ngIf="m.lote_id">Lote #{{ m.lote_id }}</span>
+              <span *ngIf="!m.lote_id">{{ m.referencia_tipo || 'Sin referencia' }}</span>
+              <p *ngIf="m.observaciones" class="mt-1 max-w-[220px] break-words">{{ m.observaciones }}</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E1D8] px-5 py-4">
+      <p class="text-xs text-gray-500">
+        {{ totalMovimientos() }} movimientos · Página {{ paginaMovimientos() }} de {{ totalPaginasMovimientos() || 1 }}
+      </p>
+      <div class="flex gap-2">
+        <button type="button" (click)="cambiarPaginaMovimientos(paginaMovimientos() - 1)"
+          [disabled]="cargandoMovimientos() || paginaMovimientos() <= 1"
+          class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:cursor-not-allowed disabled:opacity-40">Anterior</button>
+        <button type="button" (click)="cambiarPaginaMovimientos(paginaMovimientos() + 1)"
+          [disabled]="cargandoMovimientos() || paginaMovimientos() >= totalPaginasMovimientos()"
+          class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:cursor-not-allowed disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  </section>
+</section>

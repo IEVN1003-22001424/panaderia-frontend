@@ -1,0 +1,850 @@
+
+<section class="mx-auto max-w-[1600px] space-y-6">
+
+  <!-- ENCABEZADO -->
+  <div>
+    <p class="text-xs font-semibold uppercase tracking-widest
+              text-[#A18160]">
+      Operaciones · Fabricación
+    </p>
+
+    <h1 class="mt-1 font-serif text-3xl font-bold
+               text-[#302116] sm:text-4xl">
+      Producción
+    </h1>
+
+    <p class="mt-2 text-sm text-gray-500">
+      Planeación de lotes y consumo de materias primas.
+    </p>
+  </div>
+
+  <!-- ERROR -->
+  <div
+    *ngIf="error()"
+    role="alert"
+    class="rounded-xl border border-red-200
+           bg-red-50 p-4 text-sm text-red-700">
+
+    {{ error() }}
+
+    <button
+      *ngIf="recetas().length === 0"
+      type="button"
+      (click)="cargarRecetas()"
+      class="ml-3 font-semibold underline">
+      Reintentar
+    </button>
+  </div>
+
+  <!-- FORMULARIO -->
+  <div class="rounded-2xl border border-[#E8E1D8]
+              bg-white p-5 shadow-sm sm:p-6">
+
+    <div class="mb-6 flex flex-wrap items-center
+                justify-between gap-3">
+
+      <h2 class="font-serif text-2xl font-bold text-[#302116]">
+        Nueva planeación de producción
+      </h2>
+
+      <span class="rounded-full bg-[#F2EFE6]
+                   px-3 py-1 text-xs font-semibold
+                   text-[#5A3E2B]">
+        {{ loteFinalizado() ? 'Finalizado' : loteIniciado() ? 'En proceso' : loteGuardado() ? 'Planeación guardada' : 'Sin guardar' }}
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+
+      <!-- SELECCIONAR RECETA -->
+      <div>
+        <label for="receta"
+               class="mb-2 block text-sm font-semibold
+                      text-[#302116]">
+          Producto / Receta
+        </label>
+
+        <select
+          id="receta"
+          [ngModel]="recetaId()"
+          (ngModelChange)="seleccionarReceta(+$event)"
+          [disabled]="cargandoRecetas() || guardandoLote() || cargandoDetalle() || !!loteGuardado() || iniciandoLote()"
+          class="block w-full rounded-lg border
+                 border-gray-200 bg-[#FCFBF9]
+                 p-3 text-sm text-[#302116]
+                 focus:border-[#C8A06A]
+                 focus:ring-[#C8A06A]">
+
+          <option [ngValue]="null" disabled>
+            Selecciona una receta
+          </option>
+
+          <option *ngFor="let receta of recetas()"
+                  [ngValue]="receta.id">
+            {{ receta.producto }} · V{{ receta.version }}
+          </option>
+        </select>
+      </div>
+
+      <!-- CANTIDAD -->
+      <div>
+        <label for="cantidad"
+               class="mb-2 block text-sm font-semibold
+                      text-[#302116]">
+          Cantidad planeada
+        </label>
+
+        <input
+          id="cantidad"
+          type="number"
+          min="1"
+          step="1"
+          [disabled]="guardandoLote() || cargandoDetalle() || !!loteGuardado() || iniciandoLote()"
+          [ngModel]="cantidadPlaneada()"
+          (ngModelChange)="actualizarCantidad($event)"
+          class="block w-full rounded-lg border
+                 border-gray-200 bg-[#FCFBF9]
+                 p-3 text-sm text-[#302116]
+                 focus:border-[#C8A06A]
+                 focus:ring-[#C8A06A]"/>
+
+        <p class="mt-2 text-xs text-gray-500">
+          Unidad:
+          {{ recetaSeleccionada()?.unidad || '—' }}
+        </p>
+      </div>
+
+      <div class="mt-5 md:col-span-2">
+
+  <label
+    for="observaciones"
+    class="mb-2 block text-sm font-semibold text-[#302116]">
+
+    Observaciones de producción
+
+  </label>
+
+  <textarea
+    id="observaciones"
+    name="observaciones"
+    [(ngModel)]="observacionesLote"
+    [disabled]="guardandoLote() || !!loteGuardado() || iniciandoLote()"
+    maxlength="1000"
+    rows="3"
+    placeholder="Ejemplo: Preparar 300 bolillos para el turno matutino."
+    class="block w-full rounded-lg border
+           border-gray-200 bg-[#FCFBF9]
+           p-3 text-sm text-[#302116]
+           focus:border-[#C8A06A]
+           focus:ring-[#C8A06A]">
+  </textarea>
+
+  <p class="mt-2 text-xs text-gray-400">
+    Opcional. Máximo 1000 caracteres.
+  </p>
+
+</div>
+
+    </div>
+
+    <p *ngIf="cargandoDetalle()"
+       class="mt-4 text-sm text-[#5A3E2B]">
+      Consultando ingredientes de la receta...
+    </p>
+
+  </div>
+
+  <!-- DATOS CALCULADOS -->
+  <ng-container *ngIf="recetaSeleccionada() as receta">
+
+    <!-- INDICADORES -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+      <div class="rounded-xl border border-[#E8E1D8]
+                  bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold text-gray-500">
+          Rendimiento base
+        </p>
+        <p class="mt-2 text-2xl font-bold text-[#302116]">
+          {{ receta.rendimiento | number:'1.0-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-400">
+          {{ receta.unidad }} por lote
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-[#E8E1D8]
+                  bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold text-gray-500">
+          Lotes equivalentes
+        </p>
+        <p class="mt-2 text-2xl font-bold text-[#302116]">
+          {{ lotesEquivalentes() | number:'1.0-2' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-400">
+          Según cantidad planeada
+        </p>
+      </div>
+
+      <div class="rounded-xl border border-[#E8E1D8]
+                  bg-white p-5 shadow-sm">
+        <p class="text-xs font-semibold text-gray-500">
+          Ingredientes
+        </p>
+        <p class="mt-2 text-2xl font-bold text-[#302116]">
+          {{ receta.ingredientes.length }}
+        </p>
+        <p class="mt-1 text-xs text-gray-400">
+          Insumos de la formulación
+        </p>
+      </div>
+
+    </div>
+
+    <!-- TABLA -->
+    <div class="overflow-hidden rounded-2xl
+                border border-[#E8E1D8]
+                bg-white shadow-sm">
+
+      <div class="border-b border-[#E8E1D8] p-5">
+        <h2 class="font-serif text-2xl font-bold text-[#302116]">
+          Materias primas necesarias
+        </h2>
+        <p class="mt-1 text-sm text-gray-500">
+          Consumo calculado para
+          {{ cantidadPlaneada() }} {{ receta.unidad }}.
+        </p>
+      </div>
+
+
+<div class="overflow-x-auto">
+
+  <table class="w-full text-left text-sm">
+
+    <thead class="bg-[#F2EFE6] text-xs uppercase
+                  text-[#5A3E2B]">
+      <tr>
+        <th class="px-4 py-4">Ingrediente</th>
+        <th class="px-4 py-4">Necesario</th>
+        <th class="px-4 py-4">Disponible</th>
+        <th class="px-4 py-4">Faltante</th>
+        <th class="px-4 py-4">Estado</th>
+        <th class="px-4 py-4 text-right">
+          Costo estimado
+        </th>
+      </tr>
+    </thead>
+
+    <tbody class="divide-y divide-gray-100">
+
+      <tr
+        *ngFor="let item of ingredientesCalculados()"
+        class="hover:bg-[#FCFBF9]">
+
+        <td class="px-4 py-4 font-semibold text-[#302116]">
+          {{ item.ingrediente }}
+        </td>
+
+        <td class="px-4 py-4">
+          {{ item.cantidadNecesaria | number:'1.0-4' }}
+          {{ item.unidad }}
+        </td>
+
+        <td class="px-4 py-4">
+          <ng-container *ngIf="inventarioConsultado(); else datoPendiente">
+            {{ item.disponible | number:'1.0-4' }}
+            {{ item.unidad }}
+          </ng-container>
+        </td>
+
+        <td class="px-4 py-4">
+          <ng-container *ngIf="inventarioConsultado(); else datoPendiente">
+            {{ item.faltante | number:'1.0-4' }}
+            {{ item.unidad }}
+          </ng-container>
+        </td>
+
+        <td class="px-4 py-4">
+
+          <span
+            *ngIf="item.estado === 'suficiente'"
+            class="rounded-full bg-green-100
+                   px-3 py-1 text-xs font-semibold
+                   text-green-700">
+            Suficiente
+          </span>
+
+          <span
+            *ngIf="item.estado === 'insuficiente'"
+            class="rounded-full bg-red-100
+                   px-3 py-1 text-xs font-semibold
+                   text-red-700">
+            Insuficiente
+          </span>
+
+          <span
+            *ngIf="item.estado === 'sin_datos'"
+            class="rounded-full bg-gray-100
+                   px-3 py-1 text-xs text-gray-600">
+            Sin datos
+          </span>
+
+          <span
+            *ngIf="item.estado === 'sin_cantidad'"
+            class="rounded-full bg-gray-100
+                   px-3 py-1 text-xs text-gray-600">
+            Indica cantidad
+          </span>
+
+        </td>
+
+        <td class="px-4 py-4 text-right font-semibold">
+          {{ item.costoEstimado |
+             currency:'MXN':'symbol':'1.2-2' }}
+        </td>
+
+      </tr>
+
+    </tbody>
+
+  </table>
+
+  <ng-template #datoPendiente>
+    <span class="text-xs text-gray-400">
+      —
+    </span>
+  </ng-template>
+
+</div>
+
+    </div>
+
+    <!-- DISPONIBILIDAD DE PRODUCCIÓN -->
+<div class="rounded-xl border border-[#E8E1D8]
+            bg-white p-5 shadow-sm">
+
+  <div class="flex flex-wrap items-center
+              justify-between gap-4">
+
+    <div>
+      <h3 class="text-lg font-bold text-[#302116]">
+        Disponibilidad de producción
+      </h3>
+
+      <p class="mt-1 text-sm text-gray-500">
+        Validación de materias primas para el lote planeado.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      (click)="cargarInventario()"
+      [disabled]="cargandoInventario() || iniciandoLote()"
+      class="rounded-lg border border-[#C8A06A]
+             px-4 py-2 text-sm font-semibold
+             text-[#5A3E2B] hover:bg-[#F2EFE6]
+             disabled:opacity-50">
+      Actualizar existencias
+    </button>
+
+  </div>
+
+  <div
+    *ngIf="cargandoInventario()"
+    class="mt-5 text-sm text-gray-500">
+    Consultando existencias...
+  </div>
+
+  <div
+    *ngIf="errorInventario()"
+    role="alert"
+    class="mt-5 rounded-lg bg-red-50
+           p-4 text-sm text-red-700">
+    {{ errorInventario() }}
+  </div>
+
+  <div *ngIf="inventarioConsultado()" class="mt-5">
+
+    <div
+      *ngIf="puedeProducir(); else produccionNoDisponible"
+      class="rounded-lg border border-green-200
+             bg-green-50 p-4 text-sm text-green-800">
+
+      <p class="font-bold">
+        Materias primas suficientes
+      </p>
+
+      <p class="mt-1">
+        El inventario consultado permite cubrir
+        la producción planeada.
+      </p>
+
+    </div>
+
+    <ng-template #produccionNoDisponible>
+
+      <div class="rounded-lg border border-amber-200
+                  bg-amber-50 p-4 text-sm text-amber-900">
+
+        <p class="font-bold">
+          Producción no disponible
+        </p>
+
+        <p class="mt-1">
+          {{ cantidadPlaneada() <= 0
+            ? 'Indica una cantidad válida.'
+            : 'No hay suficientes materias primas o faltan datos de inventario.' }}
+        </p>
+
+        <p
+          *ngIf="insumosInsuficientes().length > 0"
+          class="mt-2 font-semibold">
+
+          Ingredientes insuficientes:
+          {{ insumosInsuficientes().length }}
+
+        </p>
+
+      </div>
+
+    </ng-template>
+
+  </div>
+
+</div>
+
+    <!-- RESUMEN DE COSTOS -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+
+      <div class="rounded-2xl border border-[#E8E1D8]
+                  bg-white p-6 shadow-sm">
+
+        <h2 class="font-serif text-2xl font-bold text-[#302116]">
+          Resumen de costos
+        </h2>
+
+        <div class="mt-5 space-y-4">
+
+          <div class="flex justify-between gap-3 text-sm">
+            <span class="text-gray-500">
+              Materias primas
+            </span>
+            <span class="font-semibold">
+              {{ costoIngredientes() |
+                 currency:'MXN':'symbol':'1.2-2' }}
+            </span>
+          </div>
+
+          <div class="flex justify-between gap-3 text-sm">
+            <span class="text-gray-500">
+              Gastos indirectos
+            </span>
+            <span class="font-semibold">
+              {{ gastosIndirectos() |
+                 currency:'MXN':'symbol':'1.2-2' }}
+            </span>
+          </div>
+
+          <div class="border-t border-[#E8E1D8] pt-4">
+            <div class="flex justify-between gap-3">
+              <span class="font-semibold text-[#302116]">
+                Costo total estimado
+              </span>
+              <span class="text-xl font-bold text-[#5A3E2B]">
+                {{ costoTotal() |
+                   currency:'MXN':'symbol':'1.2-2' }}
+              </span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <div class="flex flex-col justify-between
+                  rounded-2xl bg-[#302116] p-6 text-white">
+
+        <div>
+          <p class="text-sm text-[#D2B16A]">
+            Costo estimado por unidad
+          </p>
+
+          <p class="mt-3 text-4xl font-bold">
+            {{ costoUnitario() |
+               currency:'MXN':'symbol':'1.2-2' }}
+          </p>
+
+          <p class="mt-3 text-xs leading-relaxed
+                    text-white/65">
+            Calculado con los costos de referencia
+            y gastos indirectos de la receta.
+          </p>
+        </div>
+
+
+<button
+  type="button"
+  (click)="guardarPlaneacion()"
+  [disabled]="guardandoLote()
+    || !recetaSeleccionada()
+    || cargandoDetalle()
+    || cantidadPlaneada() <= 0
+    || cantidadPlaneada() > 1000000
+    || !!loteGuardado()"
+  class="mt-6 w-full rounded-lg
+         bg-[#D2B16A] px-5 py-3
+         font-bold text-[#302116]
+         transition-colors
+         hover:bg-[#C8A06A]
+         disabled:cursor-not-allowed
+         disabled:opacity-50">
+
+  <span *ngIf="guardandoLote()">
+    Guardando planeación...
+  </span>
+
+  <span *ngIf="!guardandoLote() && !loteGuardado()">
+    Guardar planeación
+  </span>
+
+  <span *ngIf="!guardandoLote() && loteGuardado()">
+    Planeación guardada
+  </span>
+
+</button>
+
+          <div *ngIf="errorLote()" role="alert"
+               class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            {{ errorLote() }}
+          </div>
+
+          <div *ngIf="loteGuardado() as lote"
+               class="mt-4 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
+            <p class="font-bold">✓ Planeación guardada en MySQL</p>
+            <p class="mt-2">Lote: <strong>#{{ lote.id }}</strong></p>
+            <p>Producto: <strong>{{ lote.producto }}</strong></p>
+            <p>Cantidad: <strong>{{ lote.cantidad_planeada }}</strong></p>
+            <p>Estado: <strong>{{ loteFinalizado() ? 'finalizado' : loteIniciado() ? 'en_proceso' : lote.estado }}</strong></p>
+            <p *ngIf="!loteIniciado()" class="mt-2 text-xs">Aún no se han descontado ingredientes.</p>
+            <p *ngIf="loteIniciado()" class="mt-2 text-xs">Los insumos se descontaron y los movimientos se registraron en MySQL.</p>
+
+            <div *ngIf="!loteIniciado()" class="mt-4 space-y-3">
+              <button type="button" (click)="solicitarInicio()"
+                      [disabled]="!puedeProducir() || cargandoInventario() || iniciandoLote()"
+                      class="w-full rounded-lg bg-[#5A3E2B] px-4 py-3 text-sm font-bold text-white hover:bg-[#302116] disabled:cursor-not-allowed disabled:opacity-50">
+                Iniciar producción
+              </button>
+              <p class="text-xs">Este paso sí consume materias primas. El servidor verificará nuevamente el inventario.</p>
+            </div>
+
+            <div *ngIf="confirmarInicio() && !loteIniciado()" class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+              <p class="font-bold">¿Confirmas el inicio del lote #{{ lote.id }}?</p>
+              <p class="mt-1 text-xs">Se descontarán los ingredientes correspondientes a {{ lote.cantidad_planeada }} {{ receta.unidad }}.</p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" (click)="iniciarProduccion()" [disabled]="iniciandoLote()"
+                        class="rounded-lg bg-[#5A3E2B] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+                  {{ iniciandoLote() ? 'Iniciando...' : 'Sí, iniciar producción' }}
+                </button>
+                <button type="button" (click)="cancelarInicio()" [disabled]="iniciandoLote()"
+                        class="rounded-lg border border-[#5A3E2B] px-4 py-2 text-sm font-semibold disabled:opacity-50">
+                  Cancelar
+                </button>
+              </div>
+            </div>
+
+            <p *ngIf="errorInicio()" role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+              {{ errorInicio() }}
+            </p>
+
+            <!-- CIERRE DEL LOTE: SOLO SI EL LOTE ESTA EN PROCESO -->
+            <div *ngIf="loteIniciado() && !loteFinalizado()"
+                 class="mt-5 rounded-xl border border-[#D2B16A] bg-white p-4 text-[#302116]">
+              <h3 class="font-serif text-xl font-bold">Finalizar producción</h3>
+              <p class="mt-1 text-xs text-gray-600">
+                Registra las piezas obtenidas. Solo las piezas buenas ingresarán al inventario vendible.
+              </p>
+
+              <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="cantidadProducida" class="mb-1 block text-xs font-semibold">Cantidad producida</label>
+                  <input id="cantidadProducida" type="number" min="1" step="1"
+                         [max]="lote.cantidad_planeada" [(ngModel)]="cantidadProducida"
+                         [disabled]="confirmarFinalizacion() || finalizandoLote()"
+                         class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-[#302116]" />
+                </div>
+                <div>
+                  <label for="cantidadBuena" class="mb-1 block text-xs font-semibold">Piezas buenas</label>
+                  <input id="cantidadBuena" type="number" min="0" step="1"
+                         [(ngModel)]="cantidadBuena" [disabled]="confirmarFinalizacion() || finalizandoLote()"
+                         class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-[#302116]" />
+                </div>
+                <div>
+                  <label for="mermaCierre" class="mb-1 block text-xs font-semibold">Merma</label>
+                  <input id="mermaCierre" type="number" min="0" step="1"
+                         [(ngModel)]="mermaCierre" [disabled]="confirmarFinalizacion() || finalizandoLote()"
+                         class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-[#302116]" />
+                </div>
+                <div>
+                  <label for="sobranteCierre" class="mb-1 block text-xs font-semibold">Sobrante (no vendible)</label>
+                  <input id="sobranteCierre" type="number" min="0" step="1"
+                         [(ngModel)]="sobranteCierre" [disabled]="confirmarFinalizacion() || finalizandoLote()"
+                         class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-[#302116]" />
+                </div>
+              </div>
+
+              <label for="observacionesCierre" class="mt-4 mb-1 block text-xs font-semibold">Observaciones del cierre (opcional)</label>
+              <textarea id="observacionesCierre" rows="2" maxlength="1000"
+                        [(ngModel)]="observacionesCierre" [disabled]="confirmarFinalizacion() || finalizandoLote()"
+                        class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-[#302116]"
+                        placeholder="Ejemplo: 3 piezas defectuosas"></textarea>
+              <p class="mt-2 text-xs text-gray-600">
+                Control: {{ cantidadBuena + mermaCierre + sobranteCierre }} de {{ cantidadProducida }} piezas clasificadas.
+              </p>
+
+              <button *ngIf="!confirmarFinalizacion()" type="button" (click)="solicitarFinalizacion()"
+                      [disabled]="finalizandoLote()"
+                      class="mt-4 w-full rounded-lg bg-[#5A3E2B] px-4 py-3 font-semibold text-white disabled:opacity-50">
+                Revisar y finalizar lote
+              </button>
+
+              <div *ngIf="confirmarFinalizacion()" class="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3">
+                <p class="text-sm font-bold">¿Confirmas el cierre del lote #{{ lote.id }}?</p>
+                <p class="mt-2 text-xs">{{ cantidadBuena }} piezas buenas ingresarán al inventario. Merma: {{ mermaCierre }}. Sobrante: {{ sobranteCierre }}.</p>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <button type="button" (click)="finalizarProduccion()" [disabled]="finalizandoLote()"
+                          class="rounded-lg bg-[#5A3E2B] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
+                    {{ finalizandoLote() ? 'Finalizando...' : 'Sí, finalizar lote' }}
+                  </button>
+                  <button type="button" (click)="cancelarFinalizacion()" [disabled]="finalizandoLote()"
+                          class="rounded-lg border border-[#5A3E2B] px-4 py-2 text-sm disabled:opacity-50">
+                    Volver a editar
+                  </button>
+                </div>
+              </div>
+              <p *ngIf="errorFinalizacion()" role="alert" class="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-800">
+                {{ errorFinalizacion() }}
+              </p>
+            </div>
+
+            <div *ngIf="loteFinalizado() as cierre"
+                 class="mt-5 rounded-xl border border-green-300 bg-green-50 p-4 text-green-950">
+              <p class="font-bold">✓ Lote #{{ cierre.lote.id }} finalizado</p>
+              <p class="mt-2 text-sm">Producidas: {{ cierre.lote.cantidad_producida }}</p>
+              <p class="text-sm">Buenas: {{ cierre.lote.cantidad_buena }} · Merma: {{ cierre.lote.merma }} · Sobrante: {{ cierre.lote.sobrante }}</p>
+              <p class="mt-2 text-sm font-semibold">Entrada a inventario: +{{ cierre.inventario.entrada }} {{ receta.unidad }}</p>
+              <p class="mt-1 text-xs">Saldo anterior: {{ cierre.inventario.saldo_anterior }} · Nuevo saldo: {{ cierre.inventario.saldo_nuevo }}</p>
+            </div>
+
+            <button type="button" (click)="nuevaPlaneacion()" [disabled]="iniciandoLote() || finalizandoLote()"
+                    class="mt-4 rounded-lg border border-green-700 px-4 py-2 text-sm font-semibold hover:bg-green-100">
+              Crear otra planeación
+            </button>
+          </div>
+
+      </div>
+    </div>
+
+  </ng-container>
+
+
+  <!-- HISTORIAL: recupera órdenes pendientes sin repetir operaciones. -->
+  <section class="overflow-hidden rounded-2xl border border-[#E8E1D8] bg-white shadow-sm"
+           aria-labelledby="titulo-historial">
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-[#E8E1D8] p-5 sm:p-6">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-widest text-[#A18160]">Seguimiento</p>
+        <h2 id="titulo-historial" class="mt-1 font-serif text-2xl font-bold text-[#302116]">Historial de lotes</h2>
+      </div>
+      <button type="button" (click)="cargarHistorial()"
+              [disabled]="cargandoHistorial()"
+              class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-50">
+        {{ cargandoHistorial() ? 'Consultando...' : 'Actualizar historial' }}
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-end justify-between gap-4 p-5 sm:px-6">
+      <div class="w-full sm:w-64">
+        <label for="filtroEstadoLote" class="mb-2 block text-sm font-semibold text-[#302116]">Filtrar por estado</label>
+        <select id="filtroEstadoLote"
+                [ngModel]="estadoHistorial()"
+                (ngModelChange)="cambiarEstadoHistorial($event)"
+                class="block w-full rounded-lg border border-gray-200 bg-[#FCFBF9] p-3 text-sm text-[#302116] focus:border-[#C8A06A] focus:ring-[#C8A06A]">
+          <option value="">Todos los estados</option>
+          <option value="planeado">Planeado</option>
+          <option value="en_proceso">En proceso</option>
+          <option value="finalizado">Finalizado</option>
+          <option value="cancelado">Cancelado</option>
+        </select>
+      </div>
+      <p class="text-sm text-gray-500">{{ totalLotes() }} lote(s) encontrado(s)</p>
+    </div>
+
+    <p *ngIf="errorRecuperacion()" role="alert" class="mx-5 mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-700 sm:mx-6">
+      {{ errorRecuperacion() }}
+    </p>
+    <p *ngIf="recuperandoLote()" role="status" class="px-6 pb-4 text-sm text-[#5A3E2B]">
+      Recuperando lote y receta desde Flask...
+    </p>
+    <p *ngIf="loteRecuperadoId()" class="px-6 pb-4 text-sm text-green-800">
+      Lote #{{ loteRecuperadoId() }} recuperado. Continúa con sus acciones en la sección superior.
+    </p>
+    <p *ngIf="errorHistorial()" role="alert" class="mx-5 mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-700 sm:mx-6">
+      {{ errorHistorial() }}
+    </p>
+    <p *ngIf="cargandoHistorial()" role="status" class="px-6 pb-5 text-sm text-[#5A3E2B]">Cargando historial...</p>
+
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[1000px] text-left text-sm">
+        <thead class="bg-[#F2EFE6] text-xs uppercase text-[#5A3E2B]">
+          <tr>
+            <th scope="col" class="px-5 py-4">Lote</th>
+            <th scope="col" class="px-5 py-4">Producto</th>
+            <th scope="col" class="px-5 py-4">Responsable</th>
+            <th scope="col" class="px-5 py-4 text-right">Planeadas</th>
+            <th scope="col" class="px-5 py-4 text-right">Buenas</th>
+            <th scope="col" class="px-5 py-4">Registro</th>
+            <th scope="col" class="px-5 py-4">Estado</th>
+            <th scope="col" class="px-5 py-4">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-100">
+          <tr *ngFor="let lote of lotesHistorial()" class="hover:bg-[#FCFBF9]">
+            <td class="px-5 py-4 font-bold text-[#302116]">#{{ lote.id }}</td>
+            <td class="px-5 py-4">{{ lote.producto }}</td>
+            <td class="px-5 py-4">{{ lote.responsable }}</td>
+            <td class="px-5 py-4 text-right">{{ lote.cantidad_planeada | number:'1.0-0' }}</td>
+            <td class="px-5 py-4 text-right">{{ lote.cantidad_buena | number:'1.0-0' }}</td>
+            <td class="px-5 py-4">{{ lote.fecha_registro ? (lote.fecha_registro | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+            <td class="px-5 py-4">
+              <span *ngIf="lote.estado === 'planeado'" class="rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-700">Planeado</span>
+              <span *ngIf="lote.estado === 'en_proceso'" class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">En proceso</span>
+              <span *ngIf="lote.estado === 'finalizado'" class="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-800">Finalizado</span>
+              <span *ngIf="lote.estado === 'cancelado'" class="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-800">Cancelado</span>
+            </td>
+            <td class="px-5 py-4">
+              <button type="button" (click)="verDetalleLote(lote.id)"
+                      [disabled]="abriendoDetalle()"
+                      class="mr-2 rounded-lg border border-[#5A3E2B] px-3 py-2 text-xs font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-40">
+                Ver detalles
+              </button>
+              <button *ngIf="lote.estado === 'planeado' || lote.estado === 'en_proceso'"
+                      type="button" (click)="recuperarLote(lote)"
+                      [disabled]="recuperandoLote() || !!loteGuardado() || guardandoLote() || iniciandoLote() || finalizandoLote()"
+                      class="rounded-lg border border-[#C8A06A] px-3 py-2 text-xs font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:cursor-not-allowed disabled:opacity-40">
+                Recuperar
+              </button>
+              <span *ngIf="lote.estado === 'finalizado' || lote.estado === 'cancelado'"
+                    class="text-xs text-gray-400">Solo consulta</span>
+            </td>
+          </tr>
+          <tr *ngIf="!cargandoHistorial() && !errorHistorial() && lotesHistorial().length === 0">
+            <td colspan="8" class="px-5 py-10 text-center text-gray-500">No hay lotes para el filtro seleccionado.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E1D8] px-5 py-4 sm:px-6">
+      <p class="text-sm text-gray-500">Página {{ paginaHistorial() }} de {{ totalPaginasHistorial() || 1 }}</p>
+      <div class="flex gap-2">
+        <button type="button" (click)="cambiarPaginaHistorial(paginaHistorial() - 1)"
+                [disabled]="paginaHistorial() <= 1 || cargandoHistorial()"
+                class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:cursor-not-allowed disabled:opacity-40">Anterior</button>
+        <button type="button" (click)="cambiarPaginaHistorial(paginaHistorial() + 1)"
+                [disabled]="paginaHistorial() >= totalPaginasHistorial() || cargandoHistorial()"
+                class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] disabled:cursor-not-allowed disabled:opacity-40">Siguiente</button>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- Ventana de trazabilidad: consulta independiente de la producción activa. -->
+  <div *ngIf="loteDetalleId() !== null"
+       class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6"
+       role="presentation">
+    <div class="absolute inset-0" (click)="cerrarDetalleLote()" aria-hidden="true"></div>
+    <section role="dialog" aria-modal="true" aria-labelledby="titulo-detalle-lote"
+             class="relative z-10 flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-[#F2EFE6] shadow-2xl">
+      <header class="flex items-center justify-between gap-4 border-b border-[#E8E1D8] bg-white p-5">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-widest text-[#A18160]">Trazabilidad · Solo lectura</p>
+          <h2 id="titulo-detalle-lote" class="font-serif text-2xl font-bold text-[#302116]">
+            Detalle del lote #{{ loteDetalleId() }}
+          </h2>
+        </div>
+        <button type="button" (click)="cerrarDetalleLote()" aria-label="Cerrar detalle de lote"
+                class="rounded-lg border border-[#C8A06A] px-4 py-2 text-sm font-semibold text-[#5A3E2B] hover:bg-[#F2EFE6]">
+          Cerrar
+        </button>
+      </header>
+
+      <div class="overflow-y-auto p-4 sm:p-6">
+        <p *ngIf="abriendoDetalle()" role="status" class="py-8 text-center text-[#5A3E2B]">
+          Consultando detalles y movimientos desde Flask...
+        </p>
+        <div *ngIf="errorDetalle()" role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+          <p>{{ errorDetalle() }}</p>
+          <button type="button" (click)="verDetalleLote(loteDetalleId()!)"
+                  class="mt-3 rounded-lg border border-red-300 px-3 py-2 font-semibold hover:bg-red-100">
+            Reintentar
+          </button>
+        </div>
+
+        <ng-container *ngIf="detalleTrazabilidad() as detalle">
+          <div class="grid grid-cols-1 gap-4 rounded-xl border border-[#E8E1D8] bg-white p-5 sm:grid-cols-3">
+            <div><p class="text-xs text-gray-500">Producto</p><p class="font-semibold">{{ detalle.lote.producto }} ({{ detalle.lote.producto_clave }})</p></div>
+            <div><p class="text-xs text-gray-500">Estado</p><p class="font-semibold">{{ detalle.lote.estado }}</p></div>
+            <div><p class="text-xs text-gray-500">Responsable del lote</p><p class="font-semibold">{{ detalle.lote.responsable }} {{ detalle.lote.responsable_apellidos || '' }}</p></div>
+            <div><p class="text-xs text-gray-500">Receta</p><p class="font-semibold">#{{ detalle.lote.receta_id }} · versión {{ detalle.lote.version_receta }}</p></div>
+            <div><p class="text-xs text-gray-500">Planeadas / producidas</p><p class="font-semibold">{{ detalle.lote.cantidad_planeada }} / {{ detalle.lote.cantidad_producida }} {{ detalle.lote.unidad_producto }}</p></div>
+            <div><p class="text-xs text-gray-500">Buenas / merma / sobrante</p><p class="font-semibold">{{ detalle.lote.cantidad_buena }} / {{ detalle.lote.merma }} / {{ detalle.lote.sobrante }}</p></div>
+            <div><p class="text-xs text-gray-500">Registrado</p><p class="font-semibold">{{ detalle.lote.fecha_registro ? (detalle.lote.fecha_registro | date:'dd/MM/yyyy HH:mm') : '—' }}</p></div>
+            <div><p class="text-xs text-gray-500">Iniciado</p><p class="font-semibold">{{ detalle.lote.fecha_inicio ? (detalle.lote.fecha_inicio | date:'dd/MM/yyyy HH:mm') : '—' }}</p></div>
+            <div><p class="text-xs text-gray-500">Finalizado</p><p class="font-semibold">{{ detalle.lote.fecha_finalizacion ? (detalle.lote.fecha_finalizacion | date:'dd/MM/yyyy HH:mm') : '—' }}</p></div>
+            <div *ngIf="detalle.lote.observaciones" class="sm:col-span-3"><p class="text-xs text-gray-500">Observaciones</p><p class="text-sm">{{ detalle.lote.observaciones }}</p></div>
+          </div>
+
+          <div class="mt-5 rounded-xl border border-[#E8E1D8] bg-white p-4">
+            <h3 class="font-serif text-xl font-bold text-[#302116]">Movimientos de inventario</h3>
+            <p class="mt-1 text-xs text-gray-500">
+              {{ detalle.resumen.total_movimientos }} movimiento(s) ·
+              {{ detalle.resumen.salidas_insumos }} salida(s) de insumos ·
+              {{ detalle.resumen.entradas_productos }} entrada(s) de productos
+            </p>
+            <div class="mt-4 overflow-x-auto">
+              <table class="w-full min-w-[850px] text-left text-sm">
+                <thead class="bg-[#F2EFE6] text-xs uppercase text-[#5A3E2B]">
+                  <tr>
+                    <th class="px-3 py-3">Fecha</th>
+                    <th class="px-3 py-3">Artículo</th>
+                    <th class="px-3 py-3">Tipo</th>
+                    <th class="px-3 py-3 text-right">Cantidad</th>
+                    <th class="px-3 py-3 text-right">Saldo antes</th>
+                    <th class="px-3 py-3 text-right">Saldo después</th>
+                    <th class="px-3 py-3">Responsable</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                  <tr *ngFor="let mov of detalle.movimientos">
+                    <td class="px-3 py-3">{{ mov.fecha_movimiento ? (mov.fecha_movimiento | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
+                    <td class="px-3 py-3 font-semibold">{{ mov.articulo }}</td>
+                    <td class="px-3 py-3">{{ mov.tipo_movimiento === 'salida' ? 'Salida' : mov.tipo_movimiento === 'entrada' ? 'Entrada' : 'Ajuste' }}</td>
+                    <td class="px-3 py-3 text-right" [class.text-red-700]="mov.tipo_movimiento === 'salida'" [class.text-green-700]="mov.tipo_movimiento === 'entrada'">
+                      {{ mov.tipo_movimiento === 'salida' ? '−' : mov.tipo_movimiento === 'entrada' ? '+' : '' }}{{ mov.cantidad | number:'1.0-4' }} {{ mov.unidad }}
+                    </td>
+                    <td class="px-3 py-3 text-right">{{ mov.saldo_anterior | number:'1.0-4' }}</td>
+                    <td class="px-3 py-3 text-right">{{ mov.saldo_nuevo | number:'1.0-4' }}</td>
+                    <td class="px-3 py-3">{{ mov.usuario_responsable || 'No registrado' }}</td>
+                  </tr>
+                  <tr *ngIf="detalle.movimientos.length === 0">
+                    <td colspan="7" class="px-3 py-7 text-center text-gray-500">Este lote todavía no tiene movimientos de inventario.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    </section>
+  </div>
+
+</section>

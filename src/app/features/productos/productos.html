@@ -1,0 +1,662 @@
+<section class="min-h-screen bg-[#F2EFE6] p-4 md:p-7 font-['Montserrat'] text-[#1A1A1A]">
+
+  <div class="mx-auto max-w-7xl space-y-6">
+
+    <!-- ENCABEZADO -->
+
+    <header class="flex flex-wrap items-center justify-between gap-4">
+
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-[#8A6E4B]">
+          Administración / Catálogo
+        </p>
+
+        <h1 class="mt-1 font-['Cormorant_Garamond'] text-4xl font-bold text-[#5A3E2B]">
+          Productos
+        </h1>
+
+        <p class="text-sm text-[#5A3E2B]/80">
+          Administra los productos de la panadería.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="abrir()"
+        class="flex items-center gap-2 rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#442D20] active:scale-95">
+
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" d="M12 5v14M5 12h14"/>
+        </svg>
+
+        Nuevo producto
+
+      </button>
+
+    </header>
+
+    <!-- NOTIFICACIONES -->
+
+    @if (aviso()) {
+
+      <div role="status"
+        class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+
+        <span>{{ aviso() }}</span>
+
+        <button type="button" (click)="aviso.set('')"
+          aria-label="Cerrar aviso" class="text-xl">
+          ×
+        </button>
+
+      </div>
+
+    }
+
+    @if (error()) {
+
+      <div role="alert"
+        class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        {{ error() }}
+      </div>
+
+    }
+
+    <!-- INDICADORES -->
+
+    <div class="grid grid-cols-3 gap-3">
+
+      <div class="rounded-2xl border border-[#E0D4C6] bg-white p-4">
+
+        <p class="text-xs text-gray-500">Productos</p>
+
+        <p class="mt-1 text-2xl font-bold text-[#5A3E2B]">
+          {{ productos().length }}
+        </p>
+
+      </div>
+
+      <div class="rounded-2xl border border-[#E0D4C6] bg-white p-4">
+
+        <p class="text-xs text-gray-500">Activos</p>
+
+        <p class="mt-1 text-2xl font-bold text-emerald-700">
+          {{ activos() }}
+        </p>
+
+      </div>
+
+      <div class="rounded-2xl border border-[#E0D4C6] bg-white p-4">
+
+        <p class="text-xs text-gray-500">Inactivos</p>
+
+        <p class="mt-1 text-2xl font-bold text-gray-500">
+          {{ inactivos() }}
+        </p>
+
+      </div>
+
+    </div>
+
+    <!-- BÚSQUEDA Y FILTROS -->
+
+    <div class="flex flex-wrap items-center gap-3 rounded-2xl border border-[#E0D4C6] bg-white p-4">
+
+      <div class="relative min-w-0 w-full flex-1">
+
+        <svg class="absolute left-3 top-3 h-5 w-5 text-gray-400"
+          fill="none" viewBox="0 0 24 24"
+          stroke="currentColor" stroke-width="1.8">
+          <circle cx="11" cy="11" r="7"/>
+          <path stroke-linecap="round" d="m16 16 4 4"/>
+        </svg>
+
+        <input
+          type="search"
+          aria-label="Buscar producto"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+          placeholder="Buscar por nombre o clave..."
+          class="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-[#5A3E2B]"/>
+
+      </div>
+
+      <select
+        aria-label="Filtrar por estado"
+        [ngModel]="filtroEstado()"
+        (ngModelChange)="filtroEstado.set($event)"
+        class="rounded-xl border border-gray-200 px-4 py-3 text-sm outline-none focus:border-[#5A3E2B]">
+
+        <option value="todos">Todos</option>
+        <option value="activos">Activos</option>
+        <option value="inactivos">Inactivos</option>
+
+      </select>
+
+      <button
+        type="button"
+        (click)="cargar()"
+        [disabled]="cargando()"
+        aria-label="Actualizar catálogo"
+        class="rounded-xl border border-gray-200 p-3 text-[#5A3E2B] transition hover:bg-[#F2EFE6] disabled:opacity-50">
+
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M20 11a8 8 0 0 0-14-5L3 9m0 0V4m0 5h5M4 13a8 8 0 0 0 14 5l3-3m0 0v5m0-5h-5"/>
+        </svg>
+
+      </button>
+
+    </div>
+
+    <!-- CATÁLOGO -->
+
+    <div class="flex items-center justify-between">
+
+      <h2 class="text-sm font-semibold text-[#5A3E2B]">
+        Catálogo de productos
+      </h2>
+
+      <span class="text-xs text-gray-500">
+        {{ filtrados().length }} resultados
+      </span>
+
+    </div>
+
+    @if (cargando()) {
+
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+        @for (item of [1,2,3,4,5,6]; track item) {
+
+          <div class="animate-pulse overflow-hidden rounded-2xl bg-white">
+
+            <div class="h-40 bg-gray-200"></div>
+
+            <div class="space-y-3 p-4">
+              <div class="h-4 w-1/3 rounded bg-gray-200"></div>
+              <div class="h-5 w-2/3 rounded bg-gray-200"></div>
+              <div class="h-10 rounded bg-gray-100"></div>
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    } @else if (filtrados().length === 0) {
+
+      <div class="rounded-2xl border border-[#E0D4C6] bg-white p-10 text-center">
+
+        <h3 class="font-semibold text-[#5A3E2B]">
+          No se encontraron productos
+        </h3>
+
+        <p class="mt-2 text-sm text-gray-500">
+          Intenta modificar los filtros de búsqueda.
+        </p>
+
+        <button type="button"
+          (click)="busqueda.set(''); filtroEstado.set('todos')"
+          class="mt-4 text-sm font-semibold text-[#5A3E2B] underline">
+          Limpiar filtros
+        </button>
+
+      </div>
+
+    } @else {
+
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+
+        @for (p of filtrados(); track p.id) {
+
+          <article
+            class="group flex flex-col overflow-hidden rounded-2xl border border-[#E0D4C6] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-lg">
+
+            <!-- IMAGEN -->
+
+            <div class="relative overflow-hidden bg-[#F2EFE6]">
+
+              <img
+                [src]="p.imagen_url || respaldo"
+                (error)="imagenFallida($event)"
+                [alt]="p.nombre"
+                loading="lazy"
+                [class.grayscale]="!p.activo"
+                class="h-40 w-full object-cover transition duration-500 group-hover:scale-105"/>
+
+              <span
+                class="absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-medium shadow-sm"
+                [ngClass]="p.activo
+                  ? 'bg-emerald-50 text-emerald-700'
+                  : 'bg-gray-100 text-gray-600'">
+
+                {{ p.activo ? 'Activo' : 'Inactivo' }}
+
+              </span>
+
+            </div>
+
+            <!-- INFORMACIÓN -->
+
+            <div class="flex flex-1 flex-col p-4">
+
+              <p class="text-xs font-medium tracking-wide text-gray-400">
+                {{ p.clave }}
+              </p>
+
+              <h2 class="mt-1 text-lg font-bold text-[#5A3E2B]">
+                {{ p.nombre }}
+              </h2>
+
+              <p class="mt-2 flex-1 text-sm text-gray-500">
+                {{ p.descripcion || 'Producto de la panadería' }}
+              </p>
+
+              <div class="mt-4 flex items-end justify-between border-t border-gray-100 pt-3">
+
+                <div>
+                  <p class="text-xs text-gray-500">Precio</p>
+
+                  <p class="text-xl font-bold text-[#5A3E2B]">
+                    {{ moneda(p.precio) }}
+                  </p>
+                </div>
+
+                <div class="text-right">
+                  <p class="text-xs text-gray-500">Disponible</p>
+
+                  <p class="text-sm font-semibold">
+                    {{ p.disponible }} {{ p.unidad }}
+                  </p>
+                </div>
+
+              </div>
+
+              <!-- ACCIONES CRUD -->
+
+              <div class="mt-4 grid grid-cols-2 gap-2 border-t border-gray-100 pt-4">
+
+                <button
+                  type="button"
+                  (click)="abrirEdicion(p)"
+                  class="flex items-center justify-center gap-2 rounded-lg border border-[#C8A06A]/50 px-3 py-2.5 text-sm font-medium text-[#5A3E2B] transition hover:bg-[#F2EFE6]">
+
+                  <svg class="h-4 w-4" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor"
+                    stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                      d="m14 5 5 5M4 20l5-1L21 7l-5-5L4 14v6Z"/>
+                  </svg>
+
+                  Editar
+
+                </button>
+
+                <button
+                  type="button"
+                  (click)="confirmarCambioEstado(p)"
+                  class="flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition"
+                  [ngClass]="p.activo
+                    ? 'border-red-200 text-red-700 hover:bg-red-50'
+                    : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'">
+
+                  @if (p.activo) {
+
+                    <svg class="h-4 w-4" fill="none"
+                      viewBox="0 0 24 24" stroke="currentColor"
+                      stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>
+                    </svg>
+
+                    Eliminar
+
+                  } @else {
+
+                    <svg class="h-4 w-4" fill="none"
+                      viewBox="0 0 24 24" stroke="currentColor"
+                      stroke-width="1.8">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M3 12a9 9 0 1 0 3-7M3 4v6h6"/>
+                    </svg>
+
+                    Reactivar
+
+                  }
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </article>
+
+        }
+
+      </div>
+
+    }
+
+    <!-- MODAL CREAR / EDITAR -->
+
+    @if (formularioAbierto()) {
+
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm"
+        role="dialog" aria-modal="true"
+        aria-labelledby="titulo-formulario"
+        (keydown.escape)="cerrar()">
+
+        <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl md:p-7">
+
+          <div class="mb-5 flex items-start justify-between gap-3">
+
+            <div>
+
+              <p class="text-xs uppercase tracking-widest text-[#8A6E4B]">
+                Gestión de catálogo
+              </p>
+
+              <h2 id="titulo-formulario"
+                class="font-['Cormorant_Garamond'] text-3xl font-bold text-[#5A3E2B]">
+
+                {{ productoEditando() !== null
+                  ? 'Editar producto'
+                  : 'Nuevo producto' }}
+
+              </h2>
+
+            </div>
+
+            <button
+              type="button"
+              (click)="cerrar()"
+              [disabled]="guardando()"
+              class="rounded-lg px-3 py-1 text-2xl hover:bg-gray-100"
+              aria-label="Cerrar formulario">
+              ×
+            </button>
+
+          </div>
+
+          @if (errorModal()) {
+
+            <div role="alert"
+              class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              {{ errorModal() }}
+            </div>
+
+          }
+
+          <form #formProducto="ngForm"
+            (ngSubmit)="guardar()"
+            class="grid gap-4 sm:grid-cols-2">
+
+            <label class="text-sm font-medium">
+              Clave *
+
+              <input
+                name="clave"
+                [(ngModel)]="nuevo.clave"
+                required
+                maxlength="20"
+                placeholder="P06"
+                class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+            </label>
+
+            <label class="text-sm font-medium">
+              Nombre *
+
+              <input
+                name="nombre"
+                [(ngModel)]="nuevo.nombre"
+                required
+                maxlength="150"
+                placeholder="Concha"
+                class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+            </label>
+
+            <label class="text-sm font-medium">
+              Precio (MXN) *
+
+              <input
+                name="precio"
+                [(ngModel)]="nuevo.precio"
+                required
+                type="number"
+                min="0.01"
+                max="99999999.99"
+                step="0.01"
+                class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+            </label>
+
+            <label class="text-sm font-medium">
+              ID de categoría *
+
+              <input
+                name="categoria_id"
+                [(ngModel)]="nuevo.categoria_id"
+                required
+                type="number"
+                min="1"
+                step="1"
+                class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+            </label>
+
+            <label class="text-sm font-medium">
+              Unidad
+
+              <input
+                name="unidad"
+                [(ngModel)]="nuevo.unidad"
+                maxlength="30"
+                class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+            </label>
+
+            <label class="text-sm font-medium">
+              URL o ruta de imagen
+
+              <input
+                name="imagen_url"
+                [(ngModel)]="nuevo.imagen_url"
+                type="text"
+                maxlength="500"
+                placeholder="https://... o /images/..."
+                class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+            </label>
+
+            <label class="text-sm font-medium sm:col-span-2">
+              Descripción
+
+              <textarea
+                name="descripcion"
+                [(ngModel)]="nuevo.descripcion"
+                maxlength="1000"
+                rows="3"
+                class="mt-2 w-full resize-none rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]">
+              </textarea>
+
+            </label>
+
+            @if (nuevo.imagen_url) {
+
+              <div class="sm:col-span-2">
+
+                <p class="mb-2 text-xs text-gray-500">
+                  Vista previa de la imagen
+                </p>
+
+                <img
+                  [src]="nuevo.imagen_url"
+                  (error)="imagenFallida($event)"
+                  alt="Vista previa"
+                  class="h-32 w-full rounded-xl bg-[#F2EFE6] object-contain"/>
+
+              </div>
+
+            }
+
+            <div class="rounded-xl bg-[#F2EFE6] p-3 text-xs text-[#5A3E2B] sm:col-span-2">
+
+              @if (productoEditando() !== null) {
+                Los cambios no modificarán las existencias actuales del producto.
+              } @else {
+                El producto se registrará con existencia inicial de 0.
+                Podrás darle entrada desde Inventarios.
+              }
+
+            </div>
+
+            <div class="flex justify-end gap-3 border-t border-gray-100 pt-4 sm:col-span-2">
+
+              <button
+                type="button"
+                (click)="cerrar()"
+                [disabled]="guardando()"
+                class="rounded-xl border border-gray-200 px-4 py-3 text-sm transition hover:bg-gray-50 disabled:opacity-50">
+                Cancelar
+              </button>
+
+              <button
+                type="submit"
+                [disabled]="guardando() || formProducto.invalid"
+                class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#442D20] disabled:opacity-50">
+
+                {{ guardando()
+                  ? 'Guardando...'
+                  : productoEditando() !== null
+                    ? 'Guardar cambios'
+                    : 'Crear producto' }}
+
+              </button>
+
+            </div>
+
+          </form>
+
+        </div>
+
+      </div>
+
+    }
+
+    <!-- MODAL ELIMINAR / REACTIVAR -->
+
+    @if (productoSeleccionado(); as p) {
+
+      <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+        role="dialog" aria-modal="true"
+        aria-labelledby="titulo-confirmacion"
+        (keydown.escape)="cerrarConfirmacion()">
+
+        <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+
+          <div class="mb-4 flex h-12 w-12 items-center justify-center rounded-full"
+            [ngClass]="p.activo
+              ? 'bg-red-50 text-red-600'
+              : 'bg-emerald-50 text-emerald-600'">
+
+            @if (p.activo) {
+
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>
+              </svg>
+
+            } @else {
+
+              <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round"
+                  d="m5 12 4 4L19 6"/>
+              </svg>
+
+            }
+
+          </div>
+
+          <h2 id="titulo-confirmacion"
+            class="text-xl font-bold text-[#5A3E2B]">
+
+            {{ p.activo ? 'Eliminar producto' : 'Reactivar producto' }}
+
+          </h2>
+
+          <p class="mt-3 text-sm leading-relaxed text-gray-600">
+
+            @if (p.activo) {
+
+              ¿Deseas eliminar del catálogo activo el producto
+              <strong>{{ p.nombre }}</strong>?
+
+              Sus registros históricos e inventario se conservarán.
+
+            } @else {
+
+              ¿Deseas volver a activar el producto
+              <strong>{{ p.nombre }}</strong>?
+
+            }
+
+          </p>
+
+          @if (errorModal()) {
+
+            <div role="alert"
+              class="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-800">
+              {{ errorModal() }}
+            </div>
+
+          }
+
+          <div class="mt-6 grid grid-cols-2 gap-3">
+
+            <button
+              type="button"
+              (click)="cerrarConfirmacion()"
+              [disabled]="guardando()"
+              class="rounded-xl border border-gray-200 py-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-50">
+
+              Cancelar
+
+            </button>
+
+            <button
+              type="button"
+              (click)="cambiarEstado()"
+              [disabled]="guardando()"
+              class="rounded-xl py-3 text-sm font-semibold text-white transition disabled:opacity-50"
+              [ngClass]="p.activo
+                ? 'bg-red-700 hover:bg-red-800'
+                : 'bg-emerald-700 hover:bg-emerald-800'">
+
+              {{ guardando()
+                ? 'Procesando...'
+                : p.activo
+                  ? 'Eliminar'
+                  : 'Reactivar' }}
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+</section>

@@ -1,0 +1,173 @@
+<div
+  class="min-h-screen flex flex-col bg-[#F2EFE6] text-[#1A1A1A]"
+>
+
+  <!-- NAVBAR -->
+  <header
+    class="sticky top-0 z-40 border-b border-[#DCC9B3] bg-[#F7F3EC]/95 backdrop-blur-md"
+  >
+
+    <div
+      class="mx-auto flex max-w-7xl items-center justify-between gap-6 px-4 py-3 md:px-6"
+    >
+
+      <!-- MARCA -->
+      <a
+        routerLink="/tienda"
+        class="group flex shrink-0 items-center gap-3"
+      >
+
+      <a routerLink="/" aria-label="Ir al inicio" class="flex items-center">
+        <img
+          src="img/eb530901-bee7-4b9b-a4bf-eae69529c3bf.webp"
+          alt="Panadería El Faro"
+          class="h-20 w-auto"
+        />
+      </a>
+
+        <span class="hidden sm:block">
+
+          <strong
+            class="block text-lg leading-5"
+            style="font-family:'Cormorant Garamond',serif"
+          >
+            Panadería El Faro
+          </strong>
+
+          <small
+            class="mt-0.5 block text-[11px] uppercase tracking-[0.12em] text-[#8B684F]"
+          >
+            Pan artesanal
+          </small>
+
+        </span>
+
+      </a>
+
+
+      <!-- NAVEGACIÓN -->
+      <nav
+        aria-label="Principal"
+        class="flex items-center gap-1 sm:gap-2"
+      >
+
+        <!-- TIENDA -->
+        <a
+          routerLink="/tienda"
+          routerLinkActive="bg-white text-[#5A3E2B] shadow-sm"
+          class="rounded-xl px-3 py-2.5 text-sm font-medium text-[#4F4036] transition hover:bg-white/70 sm:px-4"
+        >
+          Tienda
+        </a>
+
+
+        <!-- CARRITO -->
+        <a
+          routerLink="/carrito"
+          routerLinkActive="bg-white shadow-sm"
+          class="group flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-[#4F4036] transition hover:bg-white/70 sm:px-4"
+          [class.bg-[#5A3E2B]]="carritoAnimado()"
+          [class.text-white]="carritoAnimado()"
+          [class.scale-110]="carritoAnimado()"
+          [class.shadow-lg]="carritoAnimado()"
+        >
+
+          <span>
+            Carrito
+          </span>
+        <span
+          class="flex min-w-6 items-center justify-center rounded-full bg-[#E85D5D] px-2 py-0.5 text-xs font-bold transition duration-300 group-hover:bg-[#D94A4A]"
+          [class.bg-[#C94040]]="carritoAnimado()"
+          [class.scale-125]="carritoAnimado()"
+          [style.color]="'#FFFFFF'"
+        >
+          {{ carrito.piezas() }}
+        </span>
+        </a>
+
+
+        <!-- SIN SESIÓN -->
+        <a
+          *ngIf="!cliente.token()"
+          routerLink="/cuenta"
+          class="ml-1 rounded-xl bg-[#5A3E2B] px-3 py-2.5 text-sm font-semibold text-white transition duration-300 hover:-translate-y-0.5 hover:bg-[#1A1A1A] hover:shadow-md sm:px-4"
+        >
+          <span class="hidden sm:inline">
+            Entrar / Crear cuenta
+          </span>
+
+          <span class="sm:hidden">
+            Cuenta
+          </span>
+        </a>
+
+
+        <!-- CON SESIÓN -->
+        <ng-container *ngIf="cliente.token()">
+
+          <a
+            routerLink="/cuenta"
+            routerLinkActive="bg-white shadow-sm"
+            class="hidden rounded-xl px-3 py-2.5 text-sm font-medium transition hover:bg-white/70 md:block"
+          >
+            Hola, {{ cliente.usuario()?.nombre || 'cliente' }}
+          </a>
+
+          <button
+            type="button"
+            (click)="salir()"
+            class="rounded-xl border border-[#C8A06A] px-3 py-2.5 text-sm font-medium text-[#5A3E2B] transition hover:bg-white"
+          >
+            Salir
+          </button>
+
+        </ng-container>
+
+      </nav>
+
+    </div>
+
+  </header>
+
+
+  <!-- CONTENIDO -->
+  <div class="flex-1">
+    <router-outlet />
+  </div>
+
+
+  <!-- FOOTER -->
+  <footer
+    class="border-t border-[#DCC9B3] bg-[#F7F3EC]"
+  >
+
+    <div
+      class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm md:flex-row md:items-end md:justify-between md:px-6"
+    >
+
+      <div>
+
+        <p
+          class="text-xs font-semibold uppercase tracking-[0.2em] text-[#9A6A46]"
+        >
+          Panadería El Faro
+        </p>
+
+        <strong
+          class="mt-1 block text-xl"
+          style="font-family:'Cormorant Garamond',serif"
+        >
+          Pan recién hecho, a tu alcance.
+        </strong>
+
+      </div>
+
+      <p class="text-xs text-[#7B6758]">
+        Práctica escolar · Pagos simulados
+      </p>
+
+    </div>
+
+  </footer>
+
+</div>

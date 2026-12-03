@@ -1,0 +1,156 @@
+<section class="min-h-screen bg-[#F2EFE6] p-4 font-['Montserrat'] text-[#1A1A1A] md:p-7">
+  <div class="mx-auto max-w-6xl space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.2em] text-[#8A6E4B]">Panadería El Faro · Administración</p>
+        <h1 class="font-['Cormorant_Garamond'] text-4xl font-bold text-[#5A3E2B]">Dashboard</h1>
+        <p class="mt-1 text-sm text-[#5A3E2B]/80">Rendimiento del negocio: mostrador y tienda web de demostración.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" (click)="cambiarPeriodo(7)" [ngClass]="dias() === 7 ? 'bg-[#5A3E2B] text-white' : ''" class="rounded-xl border border-[#C8A06A] px-3 py-2 text-sm">7 días</button>
+        <button type="button" (click)="cambiarPeriodo(30)" [ngClass]="dias() === 30 ? 'bg-[#5A3E2B] text-white' : ''" class="rounded-xl border border-[#C8A06A] px-3 py-2 text-sm">30 días</button>
+        <button type="button" (click)="cargar()" [disabled]="cargando()" class="rounded-xl bg-[#C8A06A] px-3 py-2 text-sm font-semibold disabled:opacity-50">Actualizar</button>
+      </div>
+    </header>
+
+    @if (error()) {
+      <p role="alert" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{{ error() }}</p>
+    }
+    @if (cargando()) {
+      <p class="rounded-xl bg-white p-4 text-sm text-[#5A3E2B]">Consultando indicadores...</p>
+    }
+    @if (data(); as d) {
+      <p class="text-xs text-[#5A3E2B]/75">Periodo: {{ d.desde }} al {{ d.hasta }} · Los pedidos web son simulados.</p>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <article class="rounded-2xl bg-white p-5 shadow-sm">
+          <p class="text-xs text-gray-600">Ventas cobradas en mostrador</p>
+          <p class="mt-2 text-2xl font-bold text-[#5A3E2B]">{{ moneda(d.ventas.mostrador_cobrado) }}</p>
+          <p class="mt-1 text-xs text-gray-500">{{ d.ventas.operaciones_mostrador }} operaciones</p>
+        </article>
+        <article class="rounded-2xl bg-white p-5 shadow-sm">
+          <p class="text-xs text-gray-600">Ventas web simuladas completadas</p>
+          <p class="mt-2 text-2xl font-bold text-[#5A3E2B]">{{ moneda(d.ventas.web_simulado_completado) }}</p>
+          <p class="mt-1 text-xs text-gray-500">{{ d.ventas.pedidos_web_completados }} pedidos completados</p>
+        </article>
+        <article class="rounded-2xl bg-white p-5 shadow-sm">
+          <p class="text-xs text-gray-600">Total registrado (ambos canales)</p>
+          <p class="mt-2 text-2xl font-bold text-[#5A3E2B]">{{ moneda(d.ventas.total_registrado) }}</p>
+          <p class="mt-1 text-xs text-amber-800">Incluye ventas web simuladas; no es efectivo recibido.</p>
+        </article>
+        <article class="rounded-2xl bg-white p-5 shadow-sm">
+          <p class="text-xs text-gray-600">Utilidad bruta estimada {{ d.rentabilidad.completa ? '' : '(parcial)' }}</p>
+          <p class="mt-2 text-2xl font-bold text-[#5A3E2B]">{{ moneda(d.rentabilidad.utilidad_bruta_estimada_parcial) }}</p>
+          <p class="mt-1 text-xs text-gray-500">{{ d.rentabilidad.completa ? 'Todas las líneas tienen costo estimado' : 'Faltan costos en ' + d.rentabilidad.renglones_sin_costo + ' líneas vendidas' }}</p>
+        </article>
+      </div>
+
+      <!-- KPI complementarios: ventas del periodo y pedidos pendientes actuales -->
+      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <article class="rounded-2xl border border-[#EADDCB] bg-white p-4 shadow-sm">
+          <p class="text-xs text-gray-600">Ticket promedio comercial</p>
+          <p class="mt-2 text-xl font-bold text-[#5A3E2B]">{{ moneda(d.ventas.ticket_promedio) }}</p>
+          <p class="mt-1 text-xs text-gray-500">{{ d.ventas.operaciones_mostrador + d.ventas.pedidos_web_completados }} operaciones del periodo</p>
+        </article>
+        <article class="rounded-2xl border border-[#EADDCB] bg-white p-4 shadow-sm">
+          <p class="text-xs text-gray-600">Participación de tienda web</p>
+          <p class="mt-2 text-xl font-bold text-[#5A3E2B]">{{ d.ventas.participacion_web_pct | number:'1.0-1' }}%</p>
+          <p class="mt-1 text-xs text-gray-500">Del valor comercial registrado</p>
+        </article>
+        <article class="rounded-2xl border border-[#EADDCB] bg-white p-4 shadow-sm">
+          <p class="text-xs text-gray-600">Pedidos web pendientes</p>
+          <p class="mt-2 text-xl font-bold text-[#5A3E2B]">{{ d.ventas.pedidos_web_pendientes }}</p>
+          <p class="mt-1 text-xs text-gray-500">Pendientes actuales, sin filtro de periodo</p>
+        </article>
+        <article class="rounded-2xl border border-[#EADDCB] bg-white p-4 shadow-sm">
+          <p class="text-xs text-gray-600">Productos por reponer</p>
+          <p class="mt-2 text-xl font-bold text-[#5A3E2B]">{{ d.inventario.productos_bajos + d.inventario.productos_agotados }}</p>
+          <p class="mt-1 text-xs text-gray-500">Agotados o con 5 piezas o menos · {{ d.inventario.productos_activos }} activos</p>
+        </article>
+      </div>
+
+      <div class="grid gap-4 lg:grid-cols-3">
+        <section class="rounded-2xl bg-white p-5 shadow-sm lg:col-span-2">
+          <h2 class="text-lg font-bold text-[#5A3E2B]">Distribución comercial por canal</h2>
+          <p class="mt-1 text-xs text-gray-500">Comparación del valor registrado durante el periodo</p>
+          <div class="mt-5 space-y-4">
+            <div>
+              <div class="mb-1 flex items-center justify-between gap-2 text-sm"><span>Mostrador cobrado</span><strong>{{ moneda(d.ventas.mostrador_cobrado) }}</strong></div>
+              <div class="h-4 overflow-hidden rounded-full bg-[#F2EFE6]"><div class="h-full rounded-full bg-[#5A3E2B]" [style.width.%]="porcentaje(d.ventas.mostrador_cobrado, d.ventas.total_registrado)"></div></div>
+            </div>
+            <div>
+              <div class="mb-1 flex items-center justify-between gap-2 text-sm"><span>Tienda web simulada</span><strong>{{ moneda(d.ventas.web_simulado_completado) }}</strong></div>
+              <div class="h-4 overflow-hidden rounded-full bg-[#F2EFE6]"><div class="h-full rounded-full bg-[#C8A06A]" [style.width.%]="porcentaje(d.ventas.web_simulado_completado, d.ventas.total_registrado)"></div></div>
+            </div>
+          </div>
+          <p class="mt-4 text-xs text-gray-500">La tienda web se utiliza para valorar demanda y ventas simuladas; no representa cobros reales.</p>
+        </section>
+        <section class="rounded-2xl bg-white p-5 shadow-sm">
+          <h2 class="text-lg font-bold text-[#5A3E2B]">Día de mayor venta</h2>
+          <p class="mt-3 text-2xl font-bold text-[#5A3E2B]">{{ moneda(d.ventas.venta_mejor_dia) }}</p>
+          <p class="mt-1 text-sm text-gray-600">{{ d.ventas.mejor_dia }}</p>
+          <hr class="my-4 border-[#E8DED0]">
+          <h3 class="text-sm font-semibold text-[#5A3E2B]">Inventario que requiere atención</h3>
+          @if (d.inventario.para_reponer.length === 0) {
+            <p class="mt-2 text-sm text-gray-500">No hay productos con 5 piezas o menos.</p>
+          } @else {
+            <ul class="mt-2 space-y-1">
+              @for (item of d.inventario.para_reponer; track item.producto) {
+                <li class="flex justify-between gap-2 text-sm"><span>{{ item.producto }}</span><strong>{{ item.disponible | number:'1.0-2' }} pzas.</strong></li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+
+      <div class="grid gap-4 lg:grid-cols-3">
+        <section class="rounded-2xl bg-white p-5 shadow-sm lg:col-span-2">
+          <h2 class="text-lg font-bold text-[#5A3E2B]">Ventas por día</h2>
+          <p class="mt-1 text-xs text-gray-500">Marrón: mostrador cobrado · Dorado: web simulado completado</p>
+          <div class="mt-5 flex h-56 items-end gap-1 overflow-x-auto border-b border-[#E8DED0] pb-1 sm:gap-2">
+            @for (dia of d.serie; track dia.fecha) {
+              <div class="flex h-full min-w-3 flex-1 flex-col items-center justify-end gap-1" [title]="dia.fecha + ' · Mostrador ' + moneda(dia.mostrador) + ' · Web ' + moneda(dia.web)">
+                <div class="flex h-44 w-full max-w-12 flex-col justify-end overflow-hidden rounded-t-sm">
+                  <div class="w-full bg-[#D2B16A]" [style.height.%]="alto(dia.web)"></div>
+                  <div class="w-full bg-[#5A3E2B]" [style.height.%]="alto(dia.mostrador)"></div>
+                </div>
+                <span class="text-[9px] text-gray-500">{{ dia.fecha.slice(5) }}</span>
+              </div>
+            }
+          </div>
+          <p class="mt-3 text-xs text-gray-500">La gráfica muestra valores registrados, no dinero disponible en caja.</p>
+        </section>
+        <section class="rounded-2xl bg-white p-5 shadow-sm">
+          <h2 class="text-lg font-bold text-[#5A3E2B]">Productos más vendidos</h2>
+          @if (d.mas_vendidos.length === 0) {
+            <p class="mt-4 text-sm text-gray-500">Sin ventas completadas en este periodo.</p>
+          } @else {
+            <ol class="mt-4 space-y-3">
+              @for (item of d.mas_vendidos; track item.producto; let i = $index) {
+                <li class="space-y-1 border-b border-[#EFE8DE] pb-2 text-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <span>{{ i + 1 }}. {{ item.producto }}</span>
+                    <strong class="whitespace-nowrap text-[#5A3E2B]">{{ item.piezas | number:'1.0-2' }} pzas.</strong>
+                  </div>
+                  <div class="h-2 overflow-hidden rounded-full bg-[#F2EFE6]">
+                    <div class="h-full rounded-full bg-[#C8A06A]" [style.width.%]="porcentaje(item.piezas, maxPiezas())"></div>
+                  </div>
+                  <p class="text-xs text-gray-500">Valor vendido: {{ moneda(item.importe) }}</p>
+                </li>
+              }
+            </ol>
+          }
+          <div class="mt-5 rounded-xl bg-[#F9F7F2] p-3">
+            <p class="text-sm font-semibold text-[#5A3E2B]">Productos agotados: {{ d.inventario.productos_agotados }}</p>
+            <p class="mt-1 text-xs text-gray-600">Artículos activos sin existencias disponibles.</p>
+          </div>
+        </section>
+      </div>
+
+      <p class="rounded-xl border border-[#E5D3B8] bg-white p-4 text-xs leading-relaxed text-[#5A3E2B]">
+        <strong>Interpretación:</strong> Las ventas web corresponden a pedidos simulados ya completados y sirven para evaluar el negocio hipotético.
+        La utilidad bruta estimada incluye ambos canales, descuenta solo el costo estimado de ingredientes de las líneas con receta valorizada y no incluye sueldos, luz, gas, otros gastos ni devoluciones.
+        Cuando faltan costos, la utilidad indicada es parcial; no representa la ganancia neta ni dinero efectivamente cobrado.
+      </p>
+    }
+  </div>
+</section>

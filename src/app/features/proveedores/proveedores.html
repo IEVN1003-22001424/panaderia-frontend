@@ -1,0 +1,790 @@
+<section class="min-h-screen bg-[#F2EFE6] p-4 font-['Montserrat'] text-[#1A1A1A] md:p-7">
+
+  <div class="mx-auto max-w-7xl space-y-6">
+
+    <!-- ENCABEZADO -->
+
+    <header class="flex flex-wrap items-center justify-between gap-4">
+
+      <div>
+
+        <p class="text-xs uppercase tracking-[0.2em] text-[#8A6E4B]">
+          Administración / Compras
+        </p>
+
+        <h1 class="mt-1 font-['Cormorant_Garamond'] text-4xl font-bold text-[#5A3E2B]">
+          Proveedores
+        </h1>
+
+        <p class="mt-1 text-sm text-[#5A3E2B]/80">
+          Gestiona los proveedores de la panadería.
+        </p>
+
+      </div>
+
+      <button
+        type="button"
+        (click)="abrirFormulario()"
+        [disabled]="cargando() || guardando()"
+        class="flex items-center gap-2 rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#442D20] active:scale-95 disabled:opacity-50">
+
+        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+          stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" d="M12 5v14M5 12h14"/>
+        </svg>
+
+        Nuevo proveedor
+
+      </button>
+
+    </header>
+
+    <!-- NOTIFICACIONES -->
+
+    @if (exito()) {
+
+      <div role="status" aria-live="polite"
+        class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+
+        <div class="flex items-center gap-3">
+
+          <svg class="h-5 w-5 shrink-0" fill="none"
+            viewBox="0 0 24 24" stroke="currentColor"
+            stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="m5 12 4 4L19 6"/>
+          </svg>
+
+          <span>{{ exito() }}</span>
+
+        </div>
+
+        <button
+          type="button"
+          (click)="exito.set('')"
+          aria-label="Cerrar aviso"
+          class="text-xl">
+          ×
+        </button>
+
+      </div>
+
+    }
+
+    @if (error()) {
+
+      <div role="alert"
+        class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+
+        {{ error() }}
+
+      </div>
+
+    }
+
+    <!-- INDICADORES -->
+
+    <div class="grid grid-cols-3 gap-3">
+
+      <div class="rounded-2xl border border-[#E0D4C6] bg-white p-3 md:p-5">
+
+        <p class="text-xs text-gray-500">Proveedores</p>
+
+        <p class="mt-2 text-2xl font-bold text-[#5A3E2B]">
+          {{ total() }}
+        </p>
+
+        <p class="mt-1 text-xs text-gray-400">Filtro actual</p>
+
+      </div>
+
+      <div class="rounded-2xl border border-[#E0D4C6] bg-white p-3 md:p-5">
+
+        <p class="text-xs text-gray-500">Activos</p>
+
+        <p class="mt-2 text-2xl font-bold text-emerald-700">
+          {{ totalActivos() }}
+        </p>
+
+        <p class="mt-1 text-xs text-gray-400">Filtro actual</p>
+
+      </div>
+
+      <div class="rounded-2xl border border-[#E0D4C6] bg-white p-3 md:p-5">
+
+        <p class="text-xs text-gray-500">Inactivos</p>
+
+        <p class="mt-2 text-2xl font-bold text-gray-500">
+          {{ totalInactivos() }}
+        </p>
+
+        <p class="mt-1 text-xs text-gray-400">Filtro actual</p>
+
+      </div>
+
+    </div>
+
+    <!-- BÚSQUEDA Y FILTROS -->
+
+    <div class="rounded-2xl border border-[#E0D4C6] bg-white p-4">
+
+      <form
+        (ngSubmit)="aplicarFiltros()"
+        class="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px_auto_auto] md:items-end">
+
+        <label class="block text-xs font-medium text-gray-600">
+
+          Buscar proveedor
+
+          <div class="relative mt-2">
+
+            <svg class="absolute left-3 top-3 h-5 w-5 text-gray-400"
+              fill="none" viewBox="0 0 24 24"
+              stroke="currentColor" stroke-width="1.8">
+              <circle cx="11" cy="11" r="7"/>
+              <path stroke-linecap="round" d="m16 16 4 4"/>
+            </svg>
+
+            <input
+              name="buscar"
+              [(ngModel)]="busqueda"
+              maxlength="150"
+              placeholder="Nombre, contacto o correo"
+              class="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-3 text-sm outline-none focus:border-[#5A3E2B]"/>
+
+          </div>
+
+        </label>
+
+        <label class="block text-xs font-medium text-gray-600">
+
+          Estado
+
+          <select
+            name="estado"
+            [(ngModel)]="filtroEstado"
+            class="mt-2 w-full rounded-xl border border-gray-200 px-3 py-3 text-sm outline-none focus:border-[#5A3E2B]">
+
+            <option value="todos">Todos</option>
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+
+          </select>
+
+        </label>
+
+        <button
+          type="submit"
+          [disabled]="cargando()"
+          class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#442D20] disabled:opacity-50">
+
+          Buscar
+
+        </button>
+
+        <button
+          type="button"
+          (click)="limpiarFiltros()"
+          [disabled]="cargando()"
+          class="rounded-xl border border-gray-200 px-5 py-3 text-sm font-medium transition hover:bg-[#F2EFE6] disabled:opacity-50">
+
+          Limpiar
+
+        </button>
+
+      </form>
+
+    </div>
+
+    <!-- TABLA -->
+
+    <div class="overflow-hidden rounded-2xl border border-[#E0D4C6] bg-white">
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-4">
+
+        <div>
+
+          <h2 class="font-semibold text-[#5A3E2B]">
+            Catálogo de proveedores
+          </h2>
+
+          <p class="mt-1 text-xs text-gray-500">
+            {{ proveedores().length }} resultados
+          </p>
+
+        </div>
+
+        <button
+          type="button"
+          (click)="cargar()"
+          [disabled]="cargando()"
+          class="flex items-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm text-[#5A3E2B] hover:bg-[#F2EFE6] disabled:opacity-50">
+
+          <svg class="h-4 w-4" fill="none"
+            viewBox="0 0 24 24" stroke="currentColor"
+            stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M20 11a8 8 0 0 0-14-5L3 9m0 0V4m0 5h5M4 13a8 8 0 0 0 14 5l3-3m0 0v5m0-5h-5"/>
+          </svg>
+
+          Actualizar
+
+        </button>
+
+      </div>
+
+      @if (cargando()) {
+
+        <div class="space-y-4 p-5 animate-pulse">
+
+          @for (item of [1,2,3,4,5]; track item) {
+
+            <div class="flex items-center gap-4">
+
+              <div class="h-10 w-10 rounded-lg bg-gray-100"></div>
+
+              <div class="flex-1 space-y-2">
+                <div class="h-4 w-1/3 rounded bg-gray-200"></div>
+                <div class="h-3 w-1/2 rounded bg-gray-100"></div>
+              </div>
+
+              <div class="h-8 w-20 rounded bg-gray-100"></div>
+
+            </div>
+
+          }
+
+        </div>
+
+      } @else if (proveedores().length === 0) {
+
+        <div class="p-10 text-center">
+
+          <svg class="mx-auto mb-4 h-10 w-10 text-[#C8A06A]"
+            fill="none" viewBox="0 0 24 24"
+            stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h1m4 0h1M9 12h1m4 0h1"/>
+          </svg>
+
+          <h3 class="font-semibold text-[#5A3E2B]">
+            No se encontraron proveedores
+          </h3>
+
+          <p class="mt-2 text-sm text-gray-500">
+            Modifica los filtros o registra un nuevo proveedor.
+          </p>
+
+          <button
+            type="button"
+            (click)="limpiarFiltros()"
+            class="mt-4 text-sm font-semibold text-[#5A3E2B] underline">
+
+            Limpiar filtros
+
+          </button>
+
+        </div>
+
+      } @else {
+
+        <div class="overflow-x-auto">
+
+          <table class="min-w-full text-left text-sm">
+
+            <thead class="bg-[#F8F6F1] text-xs text-gray-500">
+
+              <tr>
+                <th class="px-5 py-4 font-medium">Proveedor</th>
+                <th class="px-5 py-4 font-medium">Contacto</th>
+                <th class="px-5 py-4 font-medium">Teléfono</th>
+                <th class="px-5 py-4 font-medium">Correo</th>
+                <th class="px-5 py-4 font-medium">Estado</th>
+                <th class="px-5 py-4 font-medium">Registro</th>
+                <th class="px-5 py-4 text-right font-medium">Acciones</th>
+              </tr>
+
+            </thead>
+
+            <tbody class="divide-y divide-gray-100">
+
+              @for (proveedor of proveedores(); track proveedor.id) {
+
+                <tr class="align-middle transition hover:bg-[#F8F6F1]">
+
+                  <td class="px-5 py-4">
+
+                    <div class="flex items-start gap-3">
+
+                      <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F2EFE6] font-bold text-[#5A3E2B]">
+
+                        {{ proveedor.nombre.slice(0, 1).toUpperCase() }}
+
+                      </div>
+
+                      <div>
+
+                        <p class="font-semibold text-[#5A3E2B]">
+                          {{ proveedor.nombre }}
+                        </p>
+
+                        <p class="mt-1 text-xs text-gray-400">
+                          ID {{ proveedor.id }}
+                        </p>
+
+                        @if (proveedor.direccion) {
+
+                          <p class="mt-1 max-w-xs break-words text-xs text-gray-500">
+                            {{ proveedor.direccion }}
+                          </p>
+
+                        }
+
+                      </div>
+
+                    </div>
+
+                  </td>
+
+                  <td class="whitespace-nowrap px-5 py-4 text-gray-600">
+                    {{ proveedor.contacto || '—' }}
+                  </td>
+
+                  <td class="whitespace-nowrap px-5 py-4 text-gray-600">
+                    {{ proveedor.telefono || '—' }}
+                  </td>
+
+                  <td class="px-5 py-4 break-all text-gray-600">
+                    {{ proveedor.correo || '—' }}
+                  </td>
+
+                  <td class="px-5 py-4">
+
+                    <span
+                      class="rounded-full px-3 py-1 text-xs font-medium"
+                      [ngClass]="proveedor.activo
+                        ? 'bg-emerald-50 text-emerald-700'
+                        : 'bg-gray-100 text-gray-600'">
+
+                      {{ proveedor.activo ? 'Activo' : 'Inactivo' }}
+
+                    </span>
+
+                  </td>
+
+                  <td class="whitespace-nowrap px-5 py-4 text-gray-500">
+
+                    {{ proveedor.fecha_registro
+                      ? (proveedor.fecha_registro | date:'dd/MM/yyyy')
+                      : '—' }}
+
+                  </td>
+
+                  <!-- ACCIONES -->
+
+                  <td class="px-5 py-4">
+
+                    <div class="flex justify-end gap-2">
+
+                      <button
+                        type="button"
+                        (click)="abrirEdicion(proveedor)"
+                        [attr.aria-label]="'Editar ' + proveedor.nombre"
+                        title="Editar proveedor"
+                        class="flex items-center gap-2 whitespace-nowrap rounded-lg border border-[#C8A06A]/40 px-3 py-2 text-xs font-medium text-[#5A3E2B] transition hover:bg-[#F2EFE6]">
+
+                        <svg class="h-4 w-4" fill="none"
+                          viewBox="0 0 24 24" stroke="currentColor"
+                          stroke-width="1.8">
+                          <path stroke-linecap="round" stroke-linejoin="round"
+                            d="m14 5 5 5M4 20l5-1L21 7l-5-5L4 14v6Z"/>
+                        </svg>
+
+                        Editar
+
+                      </button>
+
+                      <button
+                        type="button"
+                        (click)="confirmarCambioEstado(proveedor)"
+                        [attr.aria-label]="(proveedor.activo ? 'Eliminar ' : 'Reactivar ') + proveedor.nombre"
+                        class="flex items-center gap-2 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-medium transition"
+                        [ngClass]="proveedor.activo
+                          ? 'border-red-200 text-red-700 hover:bg-red-50'
+                          : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'">
+
+                        @if (proveedor.activo) {
+
+                          <svg class="h-4 w-4" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor"
+                            stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>
+                          </svg>
+
+                          Eliminar
+
+                        } @else {
+
+                          <svg class="h-4 w-4" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor"
+                            stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                              d="M3 12a9 9 0 1 0 3-7M3 4v6h6"/>
+                          </svg>
+
+                          Reactivar
+
+                        }
+
+                      </button>
+
+                    </div>
+
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      }
+
+    </div>
+
+  </div>
+
+  <!-- MODAL CREAR / EDITAR -->
+
+  @if (mostrarFormulario()) {
+
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-form-proveedor"
+      (keydown.escape)="cerrarFormulario()">
+
+      <div class="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl md:p-7">
+
+        <div class="mb-5 flex items-start justify-between gap-4">
+
+          <div>
+
+            <p class="text-xs uppercase tracking-widest text-[#8A6E4B]">
+              Gestión de proveedores
+            </p>
+
+            <h2
+              id="titulo-form-proveedor"
+              class="mt-1 font-['Cormorant_Garamond'] text-3xl font-bold text-[#5A3E2B]">
+
+              {{ proveedorEditando() !== null
+                ? 'Editar proveedor'
+                : 'Nuevo proveedor' }}
+
+            </h2>
+
+          </div>
+
+          <button
+            type="button"
+            (click)="cerrarFormulario()"
+            [disabled]="guardando()"
+            aria-label="Cerrar formulario"
+            class="rounded-lg px-3 py-1 text-2xl hover:bg-gray-100">
+
+            ×
+
+          </button>
+
+        </div>
+
+        @if (errorModal()) {
+
+          <div role="alert"
+            class="mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+
+            {{ errorModal() }}
+
+          </div>
+
+        }
+
+        <form
+          (ngSubmit)="guardar()"
+          #formProveedor="ngForm"
+          class="space-y-4">
+
+          <label class="block text-sm font-medium">
+
+            Nombre comercial *
+
+            <input
+              name="nombre"
+              [(ngModel)]="formulario.nombre"
+              (ngModelChange)="cancelarConfirmacionProveedor()"
+              required
+              maxlength="150"
+              placeholder="Ej. Proveedor de harinas"
+              class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+          </label>
+
+          <div class="grid gap-4 sm:grid-cols-2">
+
+            <label class="block text-sm font-medium">
+
+              Nombre del contacto
+
+              <input
+                name="contacto"
+                [(ngModel)]="formulario.contacto"
+                (ngModelChange)="cancelarConfirmacionProveedor()"
+                maxlength="150"
+                class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+            </label>
+
+            <label class="block text-sm font-medium">
+
+              Teléfono
+
+              <input
+                name="telefono"
+                [(ngModel)]="formulario.telefono"
+                (ngModelChange)="cancelarConfirmacionProveedor()"
+                maxlength="30"
+                type="tel"
+                class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+            </label>
+
+          </div>
+
+          <label class="block text-sm font-medium">
+
+            Correo electrónico
+
+            <input
+              name="correo"
+              [(ngModel)]="formulario.correo"
+              (ngModelChange)="cancelarConfirmacionProveedor()"
+              type="email"
+              email
+              maxlength="150"
+              placeholder="ventas@ejemplo.com"
+              class="mt-2 w-full rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]"/>
+
+          </label>
+
+          <label class="block text-sm font-medium">
+
+            Dirección
+
+            <textarea
+              name="direccion"
+              [(ngModel)]="formulario.direccion"
+              (ngModelChange)="cancelarConfirmacionProveedor()"
+              maxlength="2000"
+              rows="3"
+              class="mt-2 w-full resize-none rounded-xl border border-gray-200 p-3 outline-none focus:border-[#5A3E2B]">
+            </textarea>
+
+          </label>
+
+          <p class="text-xs text-gray-500">
+            * Campo obligatorio.
+          </p>
+
+          @if (confirmarProveedor()) {
+
+            <div role="status"
+              class="rounded-xl border border-[#C8A06A]/40 bg-[#F2EFE6] p-4 text-sm text-[#5A3E2B]">
+
+              <p class="font-semibold">
+
+                {{ proveedorEditando() !== null
+                  ? '¿Guardar los cambios de'
+                  : '¿Registrar al proveedor' }}
+
+                {{ formulario.nombre }}?
+
+              </p>
+
+              <p class="mt-1">
+                Comprueba los datos antes de confirmar.
+              </p>
+
+              <button
+                type="button"
+                (click)="cancelarConfirmacionProveedor()"
+                class="mt-3 text-sm font-semibold underline">
+
+                Volver a editar
+
+              </button>
+
+            </div>
+
+          }
+
+          <div class="flex flex-wrap justify-end gap-3 border-t border-gray-100 pt-4">
+
+            <button
+              type="button"
+              (click)="cerrarFormulario()"
+              [disabled]="guardando()"
+              class="rounded-xl border border-gray-200 px-5 py-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-50">
+
+              Cancelar
+
+            </button>
+
+            <button
+              type="submit"
+              [disabled]="guardando() || formProveedor.invalid"
+              class="rounded-xl bg-[#5A3E2B] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#442D20] disabled:opacity-50">
+
+              {{ guardando()
+                ? 'Guardando...'
+                : confirmarProveedor()
+                  ? 'Confirmar cambios'
+                  : proveedorEditando() !== null
+                    ? 'Guardar cambios'
+                    : 'Registrar proveedor' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+  <!-- MODAL ELIMINAR / REACTIVAR -->
+
+  @if (proveedorSeleccionado(); as proveedor) {
+
+    <div
+      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-confirmacion"
+      (keydown.escape)="cerrarConfirmacion()">
+
+      <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+
+        <div
+          class="mb-4 flex h-12 w-12 items-center justify-center rounded-full"
+          [ngClass]="proveedor.activo
+            ? 'bg-red-50 text-red-600'
+            : 'bg-emerald-50 text-emerald-600'">
+
+          @if (proveedor.activo) {
+
+            <svg class="h-6 w-6" fill="none"
+              viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7"/>
+            </svg>
+
+          } @else {
+
+            <svg class="h-6 w-6" fill="none"
+              viewBox="0 0 24 24" stroke="currentColor"
+              stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="m5 12 4 4L19 6"/>
+            </svg>
+
+          }
+
+        </div>
+
+        <h2 id="titulo-confirmacion"
+          class="text-xl font-bold text-[#5A3E2B]">
+
+          {{ proveedor.activo
+            ? 'Eliminar proveedor'
+            : 'Reactivar proveedor' }}
+
+        </h2>
+
+        <p class="mt-3 text-sm leading-relaxed text-gray-600">
+
+          @if (proveedor.activo) {
+
+            ¿Deseas desactivar al proveedor
+            <strong>{{ proveedor.nombre }}</strong>?
+
+            Su historial de compras se conservará.
+
+          } @else {
+
+            ¿Deseas volver a activar al proveedor
+            <strong>{{ proveedor.nombre }}</strong>?
+
+          }
+
+        </p>
+
+        @if (errorModal()) {
+
+          <div role="alert"
+            class="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+
+            {{ errorModal() }}
+
+          </div>
+
+        }
+
+        <div class="mt-6 grid grid-cols-2 gap-3">
+
+          <button
+            type="button"
+            (click)="cerrarConfirmacion()"
+            [disabled]="guardando()"
+            class="rounded-xl border border-gray-200 py-3 text-sm font-medium hover:bg-gray-50 disabled:opacity-50">
+
+            Cancelar
+
+          </button>
+
+          <button
+            type="button"
+            (click)="cambiarEstado()"
+            [disabled]="guardando()"
+            class="rounded-xl py-3 text-sm font-semibold text-white transition disabled:opacity-50"
+            [ngClass]="proveedor.activo
+              ? 'bg-red-700 hover:bg-red-800'
+              : 'bg-emerald-700 hover:bg-emerald-800'">
+
+            {{ guardando()
+              ? 'Procesando...'
+              : proveedor.activo
+                ? 'Eliminar'
+                : 'Reactivar' }}
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  }
+
+</section>

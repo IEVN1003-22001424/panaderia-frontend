@@ -1,0 +1,55 @@
+<main class="min-h-screen bg-[#F2EFE6] text-[#1A1A1A] px-4 py-8 md:px-10">
+  <div class="max-w-5xl mx-auto space-y-6">
+    <a routerLink="/tienda" class="inline-block text-[#5A3E2B] hover:underline">← Seguir comprando</a>
+    <div class="flex flex-wrap justify-between items-center gap-4">
+      <div>
+        <p class="text-xs uppercase tracking-[0.25em] text-[#5A3E2B]">Panadería El Faro</p>
+        <h1 class="text-4xl font-semibold" style="font-family: 'Cormorant Garamond', serif">Mi carrito</h1>
+      </div>
+      <button type="button" (click)="actualizar()" class="px-4 py-2 rounded-xl border border-[#C8A06A]" [disabled]="cargando()">Actualizar existencias</button>
+    </div>
+    <p *ngIf="error()" role="alert" class="rounded-xl bg-red-50 p-3 text-red-800">{{ error() }}</p>
+    <p *ngIf="aviso()" role="status" class="rounded-xl bg-white p-3 text-[#5A3E2B]">{{ aviso() }}</p>
+
+    <div *ngIf="carrito.renglones().length === 0" class="bg-white rounded-2xl p-10 text-center space-y-4">
+      <h2 class="text-xl font-semibold">Tu carrito está vacío</h2>
+      <a routerLink="/tienda" class="inline-block bg-[#5A3E2B] text-white rounded-xl px-5 py-3">Explorar panes</a>
+    </div>
+
+    <div *ngIf="carrito.renglones().length > 0" class="grid grid-cols-1 lg:grid-cols-[1fr_290px] gap-6 items-start">
+      <section class="bg-white rounded-2xl overflow-hidden divide-y divide-[#E2D7C9]">
+        <div *ngFor="let r of carrito.renglones()" class="flex gap-4 p-4 items-center">
+          <img [src]="r.producto.imagen_url || imagenRespaldo" (error)="imagenFallida($event)" [alt]="r.producto.nombre"
+            class="w-20 h-20 object-cover rounded-xl bg-[#F2EFE6]" />
+          <div class="flex-1 min-w-0">
+            <h2 class="font-semibold">{{ r.producto.nombre }}</h2>
+            <p class="text-sm text-[#5A3E2B]">{{ moneda(r.producto.precio) }} c/u</p>
+            <button type="button" (click)="carrito.quitar(r.producto.id)" class="text-sm text-red-700 hover:underline mt-1">Quitar</button>
+          </div>
+          <div class="text-center space-y-1">
+            <div class="flex items-center border border-[#C8A06A] rounded-lg overflow-hidden">
+              <button type="button" class="px-3 py-2" (click)="cambiar(r.producto.id, r.cantidad - 1)" [attr.aria-label]="'Restar '+r.producto.nombre">−</button>
+              <span class="min-w-6 text-center">{{ r.cantidad }}</span>
+              <button type="button" class="px-3 py-2" (click)="cambiar(r.producto.id, r.cantidad + 1)" [disabled]="r.cantidad >= r.producto.disponible" [attr.aria-label]="'Sumar '+r.producto.nombre">+</button>
+            </div>
+            <p class="font-semibold">{{ moneda(r.producto.precio * r.cantidad) }}</p>
+          </div>
+        </div>
+      </section>
+      <aside class="bg-white rounded-2xl p-5 shadow-sm space-y-4">
+        <h2 class="text-xl font-semibold">Resumen del carrito</h2>
+        <div class="flex justify-between"><span>Piezas</span><strong>{{ carrito.piezas() }}</strong></div>
+        <div class="border-t border-[#E2D7C9] pt-3 flex justify-between text-lg"><strong>Total</strong><strong>{{ moneda(carrito.total()) }}</strong></div>
+        <p class="text-xs text-[#5A3E2B]">El pago es una simulación escolar: no se cobran fondos reales.</p>
+        <a routerLink="/checkout" class="block text-center w-full rounded-xl bg-[#5A3E2B] text-white py-3">Continuar al pago simulado</a>
+        <button
+          type="button"
+          (click)="carrito.limpiar()"
+          class="w-full rounded-xl bg-[#E85D5D] py-3 text-sm font-semibold text-white transition duration-300 hover:bg-[#D94A4A] hover:shadow-md active:scale-[0.98]"
+        >
+          Vaciar carrito
+        </button>
+      </aside>
+    </div>
+  </div>
+</main>

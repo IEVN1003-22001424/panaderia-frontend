@@ -1,0 +1,83 @@
+<section class="min-h-screen bg-[#F2EFE6] p-4 font-['Montserrat'] text-[#1A1A1A] md:p-7">
+  <div class="mx-auto max-w-6xl space-y-5">
+    <header>
+      <p class="text-xs uppercase tracking-[0.2em] text-[#8A6E4B]">Panadería El Faro · Administración</p>
+      <h1 class="font-['Cormorant_Garamond'] text-4xl font-bold text-[#5A3E2B]">Reportes</h1>
+      <p class="mt-1 text-sm text-[#5A3E2B]/80">Ventas por periodo, canales de venta y productos más vendidos.</p>
+    </header>
+
+    <form class="flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow-sm" (ngSubmit)="consultar()">
+      <label class="flex flex-col gap-1 text-sm">Desde
+        <input class="rounded-lg border border-[#C8A06A] px-3 py-2" type="date" name="desde" [(ngModel)]="desde" required />
+      </label>
+      <label class="flex flex-col gap-1 text-sm">Hasta
+        <input class="rounded-lg border border-[#C8A06A] px-3 py-2" type="date" name="hasta" [(ngModel)]="hasta" required />
+      </label>
+      <button class="rounded-xl bg-[#5A3E2B] px-5 py-2.5 font-medium text-white disabled:opacity-50" type="submit" [disabled]="cargando()">Consultar</button>
+      <button class="rounded-xl border border-[#5A3E2B] px-4 py-2.5 text-[#5A3E2B] disabled:opacity-50" type="button" (click)="descargarCsv()" [disabled]="!reporte() || cargando()">Exportar CSV</button>
+    </form>
+
+    @if (error()) {
+      <p role="alert" class="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{{ error() }}</p>
+    }
+    @if (cargando()) { <p class="rounded-xl bg-white p-4 text-sm">Cargando reporte...</p> }
+
+    @if (reporte(); as r) {
+      <p class="text-sm text-[#5A3E2B]">Periodo: {{ r.desde }} al {{ r.hasta }}</p>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <article class="rounded-2xl bg-white p-5 shadow-sm">
+          <p class="text-sm text-gray-600">Mostrador cobrado</p>
+          <p class="mt-2 text-2xl font-bold text-[#5A3E2B]">{{ moneda(r.resumen.mostrador_cobrado) }}</p>
+          <p class="text-xs text-gray-500">{{ r.resumen.ventas_mostrador }} ventas</p>
+        </article>
+        <article class="rounded-2xl bg-white p-5 shadow-sm">
+          <p class="text-sm text-gray-600">Web simulado completado</p>
+          <p class="mt-2 text-2xl font-bold text-[#5A3E2B]">{{ moneda(r.resumen.web_simulado) }}</p>
+          <p class="text-xs text-gray-500">{{ r.resumen.pedidos_web_completados }} pedidos</p>
+        </article>
+        <article class="rounded-2xl bg-[#5A3E2B] p-5 text-white shadow-sm">
+          <p class="text-sm text-[#F2EFE6]">Total comercial registrado</p>
+          <p class="mt-2 text-2xl font-bold">{{ moneda(r.resumen.total_comercial) }}</p>
+          <p class="text-xs text-[#F2EFE6]">Incluye pedidos simulados</p>
+        </article>
+      </div>
+      <p class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{{ r.aviso }}</p>
+
+      <div class="grid gap-4 lg:grid-cols-2">
+        <section class="overflow-hidden rounded-2xl bg-white p-5 shadow-sm">
+          <h2 class="mb-3 text-lg font-bold text-[#5A3E2B]">Ventas por día</h2>
+          <div class="max-h-80 overflow-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="sticky top-0 bg-[#F2EFE6] text-[#5A3E2B]"><tr>
+                <th class="p-2">Fecha</th><th class="p-2 text-right">Mostrador</th><th class="p-2 text-right">Web</th><th class="p-2 text-right">Total</th>
+              </tr></thead>
+              <tbody>
+                @for (dia of r.diario; track dia.fecha) {
+                  <tr class="border-b border-gray-100"><td class="p-2">{{ dia.fecha }}</td><td class="p-2 text-right">{{ moneda(dia.mostrador) }}</td><td class="p-2 text-right">{{ moneda(dia.web) }}</td><td class="p-2 text-right font-semibold">{{ moneda(dia.total) }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="overflow-hidden rounded-2xl bg-white p-5 shadow-sm">
+          <h2 class="mb-3 text-lg font-bold text-[#5A3E2B]">Los 10 productos más vendidos</h2>
+          @if (r.productos.length === 0) { <p class="text-sm text-gray-500">No hay ventas completadas en este periodo.</p> }
+          @else {
+            <div class="max-h-80 overflow-auto">
+              <table class="w-full text-left text-sm">
+                <thead class="bg-[#F2EFE6] text-[#5A3E2B]"><tr><th class="p-2">Producto</th><th class="p-2 text-right">Piezas</th><th class="p-2 text-right">Importe</th></tr></thead>
+                <tbody>
+                  @for (prod of r.productos; track prod.producto) {
+                    <tr class="border-b border-gray-100"><td class="p-2">{{ prod.producto }}</td><td class="p-2 text-right">{{ prod.piezas }}</td><td class="p-2 text-right">{{ moneda(prod.importe) }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </section>
+      </div>
+      <p class="text-xs text-[#5A3E2B]/80">Mostrador se cuenta al confirmar el cobro; web, al completar el pedido. Este reporte muestra ventas comerciales, no utilidades netas ni arqueo de caja.</p>
+    }
+  </div>
+</section>
