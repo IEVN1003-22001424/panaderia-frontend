@@ -17,6 +17,7 @@
     "@angular/forms": "^22.1.0",
     "@angular/platform-browser": "^22.1.0",
     "@angular/router": "^22.1.0",
+    "@angular/service-worker": "^22.3.0",
     "@ng-icons/core": "^36.2.0",
     "@ng-icons/lucide": "^36.2.0",
     "@tailwindcss/postcss": "^4.3.5",
