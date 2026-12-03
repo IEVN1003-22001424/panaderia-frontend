@@ -6,7 +6,7 @@ import { RecepcionesResponse, RecepcionDetalleResponse, ConfirmarRecepcionReques
 @Injectable({ providedIn: 'root' })
 export class RecepcionesService {
   private readonly http = inject(HttpClient);
-  private readonly url = 'http://127.0.0.1:5000/api/recepciones/';
+  private readonly url = 'https://panaderia-backend-8h4o.onrender.com/api/recepciones/';
 
   private headers(): HttpHeaders {
     const token = sessionStorage.getItem('elfaro_access_token');
@@ -28,14 +28,14 @@ export class RecepcionesService {
 
   pendientes(compraId: number): Observable<PendientesCompraResponse> {
     return this.http.get<PendientesCompraResponse>(
-      `http://127.0.0.1:5000/api/compras/${compraId}/pendientes`,
+      `https://panaderia-backend-8h4o.onrender.com/api/compras/${compraId}/pendientes`,
       { headers: this.headers() }
     );
   }
 
   enviarOrden(compraId: number): Observable<{ status: string; estado: string; compra_id: number }> {
     return this.http.post<{ status: string; estado: string; compra_id: number }>(
-      `http://127.0.0.1:5000/api/compras/${compraId}/enviar`, {},
+      `https://panaderia-backend-8h4o.onrender.com/api/compras/${compraId}/enviar`, {},
       { headers: this.headers() }
     );
   }

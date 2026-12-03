@@ -15,7 +15,7 @@ export class RecetasService {
 
   private http = inject(HttpClient);
 
-  private apiUrl = 'http://127.0.0.1:5000/api/recetas/';
+  private apiUrl = 'https://panaderia-backend-8h4o.onrender.com/api/recetas/';
 
   obtenerRecetas(): Observable<RecetasResponse> {
     return this.http.get<RecetasResponse>(

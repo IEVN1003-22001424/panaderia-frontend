@@ -9,7 +9,7 @@ import { CatalogoMateriasPrimasResponse, EntradaMateriaPrimaRequest, EntradaMate
 export class MateriasPrimasService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly url = 'http://127.0.0.1:5000/api/inventarios/insumos/catalogo';
+  private readonly url = 'https://panaderia-backend-8h4o.onrender.com/api/inventarios/insumos/catalogo';
 
   private autorizacion(): HttpHeaders {
     const token = this.auth.obtenerToken();
@@ -30,7 +30,7 @@ export class MateriasPrimasService {
       return throwError(() => ({ status: 401, message: 'Sesión no disponible' }));
     }
     return this.http.post<EntradaMateriaPrimaResponse>(
-      'http://127.0.0.1:5000/api/inventarios/insumos/entradas',
+      'https://panaderia-backend-8h4o.onrender.com/api/inventarios/insumos/entradas',
       datos,
       { headers: this.autorizacion() }
     );
@@ -53,7 +53,7 @@ export class MateriasPrimasService {
     }
 
     return this.http.get<HistorialMovimientosInsumosResponse>(
-      'http://127.0.0.1:5000/api/inventarios/insumos/movimientos',
+      'https://panaderia-backend-8h4o.onrender.com/api/inventarios/insumos/movimientos',
       { headers: this.autorizacion(), params }
     );
   }
@@ -63,7 +63,7 @@ export class MateriasPrimasService {
       return throwError(() => ({ status: 401, message: 'Sesión no disponible' }));
     }
     return this.http.get<AlertasAbastecimientoResponse>(
-      'http://127.0.0.1:5000/api/inventarios/insumos/alertas',
+      'https://panaderia-backend-8h4o.onrender.com/api/inventarios/insumos/alertas',
       { headers: this.autorizacion() }
     );
   }
@@ -73,7 +73,7 @@ export class MateriasPrimasService {
       return throwError(() => ({ status: 401, message: 'Sesión no disponible' }));
     }
     return this.http.put<GuardarLimitesResponse>(
-      `http://127.0.0.1:5000/api/inventarios/insumos/${insumoId}/limites`,
+      `https://panaderia-backend-8h4o.onrender.com/api/inventarios/insumos/${insumoId}/limites`,
       { stock_minimo: minimo, stock_maximo: maximo },
       { headers: this.autorizacion() }
     );
@@ -84,7 +84,7 @@ export class MateriasPrimasService {
       return throwError(() => ({ status: 401, message: 'Sesión no disponible' }));
     }
     return this.http.get<PropuestaCompraResponse>(
-      'http://127.0.0.1:5000/api/inventarios/insumos/propuesta-compra',
+      'https://panaderia-backend-8h4o.onrender.com/api/inventarios/insumos/propuesta-compra',
       { headers: this.autorizacion() }
     );
   }

@@ -19,7 +19,7 @@ import {
 export class ProduccionService {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
-  private apiUrl = 'http://127.0.0.1:5000/api/produccion';
+  private apiUrl = 'https://panaderia-backend-8h4o.onrender.com/api/produccion';
 
   private headers(): HttpHeaders | null {
     const token = this.authService.obtenerToken();

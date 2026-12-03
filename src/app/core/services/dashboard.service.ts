@@ -5,7 +5,7 @@ import { DashboardResumen } from '../models/dashboard.model';
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private readonly http = inject(HttpClient);
-  private readonly base = 'http://127.0.0.1:5000/api/dashboard/resumen';
+  private readonly base = 'https://panaderia-backend-8h4o.onrender.com/api/dashboard/resumen';
 
   consultar(dias: 7 | 30) {
     const token = sessionStorage.getItem('elfaro_access_token');

@@ -14,7 +14,7 @@ export class ProductosService {
 
   private http = inject(HttpClient);
 
-  private apiUrl = 'http://127.0.0.1:5000/api/productos/';
+  private apiUrl = 'https://panaderia-backend-8h4o.onrender.com/api/productos/';
 
   obtenerProductos(): Observable<ProductosResponse> {
     return this.http.get<ProductosResponse>(this.apiUrl);

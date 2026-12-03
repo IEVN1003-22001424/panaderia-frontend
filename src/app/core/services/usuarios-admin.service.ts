@@ -5,7 +5,7 @@ import { ListaUsuariosRespuesta } from '../models/usuario.model';
 @Injectable({ providedIn: 'root' })
 export class UsuariosAdminService {
   private readonly http = inject(HttpClient);
-  private readonly base = 'http://127.0.0.1:5000/api/usuarios-admin';
+  private readonly base = 'https://panaderia-backend-8h4o.onrender.com/api/usuarios-admin';
 
   private headers(): HttpHeaders {
     const token = sessionStorage.getItem('elfaro_access_token');

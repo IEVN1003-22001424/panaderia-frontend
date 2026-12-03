@@ -8,7 +8,7 @@ import { CorteCajaDetalleResponse, CortesCajaListaResponse } from '../models/cor
 export class CortesCajaService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly base = 'http://127.0.0.1:5000/api/cortes-caja';
+  private readonly base = 'https://panaderia-backend-8h4o.onrender.com/api/cortes-caja';
 
   private headers(): HttpHeaders {
     return new HttpHeaders({ Authorization: `Bearer ${this.auth.obtenerToken() ?? ''}` });

@@ -62,7 +62,7 @@ export class ClienteWebService {
   private readonly http = inject(HttpClient);
 
   private readonly base =
-    'http://127.0.0.1:5000/api/clientes-web';
+    'https://panaderia-backend-8h4o.onrender.com/api/clientes-web';
 
   private readonly tokenKey =
     'elfaro_cliente_token';

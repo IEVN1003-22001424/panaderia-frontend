@@ -17,7 +17,7 @@ export class AuthService {
 
   private http = inject(HttpClient);
 
-  private apiUrl = 'http://127.0.0.1:5000/api/auth';
+  private apiUrl = 'https://panaderia-backend-8h4o.onrender.com/api/auth';
 
   private readonly tokenKey = 'elfaro_access_token';
 

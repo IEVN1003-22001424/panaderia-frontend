@@ -5,7 +5,7 @@ import { RespuestaCostosPrecios } from '../models/costo-precio.model';
 @Injectable({ providedIn: 'root' })
 export class CostosPreciosService {
   private readonly http = inject(HttpClient);
-  private readonly base = 'http://127.0.0.1:5000/api/costos-precios/';
+  private readonly base = 'https://panaderia-backend-8h4o.onrender.com/api/costos-precios/';
 
   consultar() {
     const token = sessionStorage.getItem('elfaro_access_token');

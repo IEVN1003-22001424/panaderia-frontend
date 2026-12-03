@@ -8,7 +8,7 @@ import { HistorialVentasResponse, VentaDetalle, VentaRegistradaResponse } from '
 export class VentasService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly base = 'http://127.0.0.1:5000/api';
+  private readonly base = 'https://panaderia-backend-8h4o.onrender.com/api';
   private options() { return {headers: new HttpHeaders({Authorization: `Bearer ${this.auth.obtenerToken() ?? ''}`})}; }
   productos(): Observable<unknown> { return this.http.get(`${this.base}/productos/`); }
   inventario(): Observable<unknown> { return this.http.get(`${this.base}/inventarios/productos`, this.options()); }

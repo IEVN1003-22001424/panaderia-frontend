@@ -22,7 +22,7 @@ interface CambioEstadoRespuesta {
 export class ProveedoresService {
 
   private readonly http = inject(HttpClient);
-  private readonly url = 'http://127.0.0.1:5000/api/proveedores/';
+  private readonly url = 'https://panaderia-backend-8h4o.onrender.com/api/proveedores/';
 
   private headers(): HttpHeaders {
     const token = sessionStorage.getItem('elfaro_access_token');

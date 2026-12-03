@@ -8,7 +8,7 @@ import { FiltrosMovimientosProductos, HistorialMovimientosProductosResponse, Sol
 export class InventariosService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly base = 'http://127.0.0.1:5000/api/inventarios';
+  private readonly base = 'https://panaderia-backend-8h4o.onrender.com/api/inventarios';
 
   private headers(): HttpHeaders {
     return new HttpHeaders({ Authorization: `Bearer ${this.auth.obtenerToken()}` });

@@ -21,7 +21,7 @@ export interface CrearReceta {
 @Injectable({ providedIn: 'root' })
 export class RecetasAdminService {
   private http = inject(HttpClient);
-  private base = 'http://127.0.0.1:5000/api/recetas-admin';
+  private base = 'https://panaderia-backend-8h4o.onrender.com/api/recetas-admin';
   private opciones = { get headers(): HttpHeaders {
     const token = sessionStorage.getItem('elfaro_access_token');
     return new HttpHeaders(token ? { Authorization: `Bearer ${token}` } : {});

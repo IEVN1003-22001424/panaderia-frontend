@@ -8,7 +8,7 @@ import { ResumenCajaResponse } from '../models/resumen-caja.model';
 export class ResumenCajaService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly base = 'http://127.0.0.1:5000/api';
+  private readonly base = 'https://panaderia-backend-8h4o.onrender.com/api';
 
   consultar(fecha: string): Observable<ResumenCajaResponse> {
     const token = this.auth.obtenerToken() ?? '';

@@ -6,7 +6,7 @@ import { AuthService } from './auth';
 export class PedidosWebAdminService {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
-  private readonly base = 'http://127.0.0.1:5000/api/pedidos-web-admin';
+  private readonly base = 'https://panaderia-backend-8h4o.onrender.com/api/pedidos-web-admin';
 
   completar(id: number) {
     const headers = new HttpHeaders({
